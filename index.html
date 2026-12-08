@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dobre dni, złe dni</title>
+  <meta name="description" content="Kalendarz dobrych i złych dni starego lub nieuleczalnie chorego psa albo kota. Notatki do rozmowy z weterynarzem.">
+  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1a18" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dobre dni">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main id="app">
+    <section id="view-setup" class="view" hidden></section>
+    <section id="view-dzis" class="view" hidden></section>
+    <section id="view-kalendarz" class="view" hidden></section>
+    <section id="view-bilans" class="view" hidden></section>
+    <section id="view-tydzien" class="view" hidden></section>
+    <section id="view-wiecej" class="view" hidden></section>
+    <section id="view-druk" class="view" hidden></section>
+    <noscript><p>Ta aplikacja potrzebuje włączonego JavaScriptu.</p></noscript>
+  </main>
+
+  <nav id="tabs" aria-label="Główna nawigacja" hidden>
+    <a href="#dzis" data-tab="dzis">Dziś</a>
+    <a href="#kalendarz" data-tab="kalendarz">Kalendarz</a>
+    <a href="#bilans" data-tab="bilans">Bilans</a>
+    <a href="#wiecej" data-tab="wiecej">Więcej</a>
+  </nav>
+
+  <dialog id="day-dialog" aria-labelledby="dd-title">
+    <form method="dialog" class="stack">
+      <h2 id="dd-title" class="h3"></h2>
+      <div class="rater-slot"></div>
+      <div class="row">
+        <button type="button" class="btn ghost" id="dd-clear">Usuń ocenę</button>
+        <button class="btn primary" value="ok">Gotowe</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
