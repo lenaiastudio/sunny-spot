@@ -1,14 +1,14 @@
 {
   "name": "Dobre dni, złe dni",
   "short_name": "Dobre dni",
-  "description": "Kalendarz dobrych i złych dni starego lub chorego zwierzęcia. Notatki do rozmowy z weterynarzem.",
+  "description": "Spokojny dziennik dobrych i złych dni starego lub chorego psa albo kota. Notatki do rozmowy z weterynarzem.",
   "lang": "pl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f6f4ef",
-  "theme_color": "#f6f4ef",
+  "background_color": "#FBF4EA",
+  "theme_color": "#FBF4EA",
   "icons": [
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },

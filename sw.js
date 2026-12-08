@@ -1,11 +1,12 @@
 /* Service worker: aplikacja działa offline.
    Strategia: najpierw kopia z pamięci podręcznej, w tle pobranie nowej wersji.
    Po wdrożeniu zmian zwiększ numer w CACHE, żeby od razu usunąć stare pliki. */
-const CACHE = 'dobre-dni-v1';
+const CACHE = 'dobre-dni-v2';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './art.js',
   './app.js',
   './manifest.webmanifest',
   './icons/icon.svg',

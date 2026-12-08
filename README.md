@@ -10,9 +10,10 @@ To notatki do rozmowy z weterynarzem, nie diagnoza.
 
 | Plik | Co robi |
 |---|---|
-| `index.html` | szkielet strony, nawigacja, okno edycji dnia |
+| `index.html` | szkielet strony, dolna nawigacja, arkusz edycji dnia |
 | `styles.css` | wygląd (jasny i ciemny motyw, styl wydruku A4) |
-| `app.js` | cała logika: profil, oceny, kalendarz, bilans, przegląd tygodnia, wydruk, .ics, kopia JSON |
+| `art.js` | rysunki psa i kota, ikony pogody i ikony interfejsu (SVG) |
+| `app.js` | cała logika: powitanie, profil ze zdjęciem, oceny, kalendarz, podsumowanie, przegląd tygodnia, pomoc, wydruk, .ics, kopia JSON |
 | `sw.js` | service worker, działanie offline |
 | `manifest.webmanifest` | instalacja jako aplikacja na telefonie |
 | `icons/` | ikony (SVG i PNG) |
@@ -50,16 +51,18 @@ Format pliku kopii:
 ```json
 {
   "version": 1,
-  "pet": { "name": "Burek", "species": "pies", "loves": ["spacer wokół bloku", "..."] },
+  "pet": { "name": "Burek", "species": "pies", "loves": ["spacer wokół bloku", "..."], "photo": "data:image/jpeg;base64,..." },
   "days": { "2026-12-08": { "r": "good", "note": "apetyt" } },
   "reviews": { "2026-12-07": { "items": [{ "t": "spacer wokół bloku", "v": true }] } },
   "reminder": "20:00",
   "created": "2026-11-01",
-  "lastExport": "2026-12-08T15:02:08.000Z"
+  "lastExport": "2026-12-08T15:02:08.000Z",
+  "ui": { "firstStepsHidden": false, "reminderAdded": true, "backupNudgeAt": null }
 }
 ```
 
-`r` to `good`, `meh` albo `bad`. Klucze w `reviews` to daty poniedziałków.
+`r` to `good`, `meh` albo `bad`. Klucze w `reviews` to daty poniedziałków. Zdjęcie jest zmniejszane
+w telefonie do 640 px (JPEG) i zapisywane razem z notatkami, więc trafia też do kopii.
 
 ## Przypomnienie wieczorne
 
@@ -67,10 +70,26 @@ Więcej → „Pobierz przypomnienie (.ics)”. Plik zawiera jedno wydarzenie po
 o wybranej godzinie, z powiadomieniem w chwili rozpoczęcia. Godzina jest zapisana jako czas lokalny
 telefonu. Aby zmienić godzinę, usuń stare wydarzenie z kalendarza i pobierz nowy plik.
 
-## Decyzje projektowe
+## Dla kogo i jak to brzmi
 
-- Aplikacja nie wydaje werdyktu, nie ma progów ani punktacji. Bilans to same liczby dni.
-- Dni sprzed rozpoczęcia zapisków nie są liczone jako „bez oceny”.
-- Oceny oznaczone są kolorem i symbolem (`+`, `~`, `−`), więc wydruk czarno-biały też jest czytelny.
-- Brak oceny z wczoraj pokazuje się na ekranie „Dziś” z przyciskiem do uzupełnienia.
-  Każdy miniony dzień można też zmienić w kalendarzu.
+Użytkowniczka to zwykle zmęczona, smutna i zdenerwowana osoba, często wieczorem, z telefonem w jednej ręce.
+Stąd decyzje:
+
+- **Pogoda zamiast punktów.** Dobry dzień to słońce, taki sobie to słońce za chmurką, zły to deszcz.
+  Bez czerwieni alarmowej. Każda ocena ma ikonę, więc nie trzeba rozróżniać kolorów, a wydruk czarno-biały jest czytelny.
+- **Żadnych werdyktów.** Nie ma progów ani punktacji. Podsumowanie to same liczby dni.
+  Pomoc wprost mówi, że decyzję podejmuje się z weterynarzem.
+- **Bez poczucia winy.** Brak wpisu z wczoraj: „To nic, możesz go dodać teraz”. Każdy wpis można zmienić.
+- **Tekst neutralny płciowo.** Bez form „zapomniałaś/zapomniałeś”. Czas teraźniejszy, przyszły i tryb rozkazujący.
+- **Bez wykrzykników, gamifikacji i infantylnych obrazków.** Rysunki to spokojna kreska: stary pies z siwym pyskiem i stary kot na kocu.
+- **Duże cele dotyku, duży tekst, tryb ciemny** na wieczorne wpisy.
+- **Wyjaśnienia tam, gdzie są potrzebne:** ekran powitalny „Jak to działa”, „Nie wiesz, co wybrać?” pod oceną,
+  karta „Na początek” (ikona na ekranie, przypomnienie) i pełna Pomoc z pytaniami.
+- **iPhone:** przed startem aplikacja prosi o dodanie ikony do ekranu, bo Safari i aplikacja z ekranu mają osobne dane.
+- Dni sprzed rozpoczęcia notatek nie są liczone jako „bez wpisu”.
+
+Ilustracje: obecne rysunki są własne (SVG w `art.js`). Prompty do ewentualnych ilustracji z Ideogram są w `IDEOGRAM.md`.
+
+## Lokalnie
+
+Na `localhost` service worker jest wyłączony, żeby zmiany było widać od razu. Działanie offline sprawdza się na GitHub Pages.

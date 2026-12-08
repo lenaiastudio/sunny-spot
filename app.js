@@ -1,21 +1,30 @@
-/* Dobre dni, złe dni — logika aplikacji. Bez zależności, dane tylko w localStorage. */
+/* Dobre dni, złe dni — logika aplikacji.
+   Bez zależności. Dane wyłącznie w tym telefonie (localStorage). Rysunki i ikony: art.js. */
 'use strict';
 
 /* ---------- Stałe ---------- */
 
 const STORE_KEY = 'dobre-dni.v1';
 const RATINGS = [
-  { id: 'good', label: 'Dobry', plural: 'Dobre', sym: '+' },
-  { id: 'meh', label: 'Taki sobie', plural: 'Takie sobie', sym: '~' },
-  { id: 'bad', label: 'Zły', plural: 'Złe', sym: '−' },
+  { id: 'good', label: 'Dobry', many: 'dobre' },
+  { id: 'meh', label: 'Taki sobie', many: 'takie sobie' },
+  { id: 'bad', label: 'Zły', many: 'złe' },
 ];
 const R = Object.fromEntries(RATINGS.map(r => [r.id, r]));
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
 const WD_FULL = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
 const WD_SHORT = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So'];
+const WD_HEAD = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
 const DISCLAIMER = 'To notatki do rozmowy z weterynarzem, nie diagnoza.';
 const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const PHOTO_MAX = 640;
+
+const HOW_TO_RATE = `
+  <p><strong>Dobry</strong>: dużo z tego, co zwykle. Apetyt, ciekawość, spokojny odpoczynek.</p>
+  <p><strong>Taki sobie</strong>: trochę gorzej niż zwykle, ale bez wyraźnego cierpienia.</p>
+  <p><strong>Zły</strong>: przewaga trudnych chwil. Ból, niepokój, brak apetytu, kłopot z oddychaniem, wstawaniem albo załatwianiem się.</p>
+  <p>Znasz swoje zwierzę najlepiej. Pierwsze odczucie wystarczy, a wpis zawsze można zmienić.</p>`;
 
 /* ---------- Narzędzia ---------- */
 
@@ -43,25 +52,42 @@ function rangeKeys(end, n) {
   for (let i = n - 1; i >= 0; i--) out.push(keyOf(addDays(end, -i)));
   return out;
 }
-function daysWord(n) {
-  if (n === 1) return 'dzień';
-  return 'dni';
-}
+const dayWord = n => (n === 1 ? 'dzień' : 'dni');
+
+/* ---------- Telefon i przeglądarka ---------- */
+
+const UA = navigator.userAgent || '';
+const IS_IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_ANDROID = /Android/i.test(UA);
+const IS_MOBILE = IS_IOS || IS_ANDROID;
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installPrompt = null;
 
 /* ---------- Dane ---------- */
 
 function blank() {
-  return { version: 1, pet: null, days: {}, reviews: {}, reminder: '20:00', lastExport: null, created: keyOf(today()) };
+  return {
+    version: 1,
+    pet: null,
+    days: {},
+    reviews: {},
+    reminder: '20:00',
+    lastExport: null,
+    created: keyOf(today()),
+    ui: { firstStepsHidden: false, reminderAdded: false, backupNudgeAt: null },
+  };
 }
 
 function validate(s) {
   if (!s || typeof s !== 'object' || s.version !== 1 || typeof s.days !== 'object' || s.days === null) return null;
   const out = blank();
   if (s.pet && typeof s.pet.name === 'string' && s.pet.name.trim()) {
+    const photo = s.pet.photo;
     out.pet = {
       name: s.pet.name.trim().slice(0, 40),
       species: s.pet.species === 'kot' ? 'kot' : 'pies',
       loves: Array.isArray(s.pet.loves) ? s.pet.loves.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 60)).slice(0, 5) : [],
+      photo: typeof photo === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(photo) && photo.length < 2500000 ? photo : null,
     };
   }
   for (const [k, v] of Object.entries(s.days)) {
@@ -77,6 +103,11 @@ function validate(s) {
   if (typeof s.reminder === 'string' && /^\d{2}:\d{2}$/.test(s.reminder)) out.reminder = s.reminder;
   if (typeof s.lastExport === 'string') out.lastExport = s.lastExport;
   if (typeof s.created === 'string' && KEY_RE.test(s.created)) out.created = s.created;
+  if (s.ui && typeof s.ui === 'object') {
+    out.ui.firstStepsHidden = s.ui.firstStepsHidden === true;
+    out.ui.reminderAdded = s.ui.reminderAdded === true;
+    if (typeof s.ui.backupNudgeAt === 'string') out.ui.backupNudgeAt = s.ui.backupNudgeAt;
+  }
   return out;
 }
 
@@ -84,7 +115,7 @@ function load() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) { const s = validate(JSON.parse(raw)); if (s) return s; }
-  } catch (e) { /* uszkodzone dane — zaczynamy od zera */ }
+  } catch (e) { /* uszkodzone dane: zaczynamy od zera */ }
   return blank();
 }
 
@@ -93,7 +124,7 @@ function save() {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
     return true;
   } catch (e) {
-    alert('Nie udało się zapisać danych na tym urządzeniu. Sprawdź, czy przeglądarka nie jest w trybie prywatnym.');
+    alert('Nie udało się zapisać w telefonie. Możliwe, że pamięć przeglądarki jest pełna albo włączony jest tryb prywatny. Jeśli dodano duże zdjęcie, spróbuj innego.');
     return false;
   }
 }
@@ -102,7 +133,7 @@ function requestPersistence() {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 
-/** Pierwszy dzień zapisków: data założenia profilu albo najwcześniejsza ocena. */
+/** Pierwszy dzień notatek: dzień założenia profilu albo najwcześniejszy wpis. */
 function startKey() {
   const ks = Object.keys(state.days).sort();
   return ks.length && ks[0] < state.created ? ks[0] : state.created;
@@ -119,28 +150,65 @@ function countKeys(keys, start) {
   return c;
 }
 
+function recentNotes(exceptKey) {
+  const seen = new Set(), out = [];
+  for (const k of Object.keys(state.days).sort().reverse()) {
+    if (k === exceptKey) continue;
+    const n = state.days[k].note;
+    if (n && !seen.has(n.toLowerCase())) {
+      seen.add(n.toLowerCase());
+      out.push(n);
+      if (out.length >= 6) break;
+    }
+  }
+  return out;
+}
+
 let state = load();
 
-/* ---------- Routing ---------- */
+/* ---------- Nawigacja ---------- */
 
-const VIEWS = ['setup', 'dzis', 'kalendarz', 'bilans', 'tydzien', 'wiecej', 'druk'];
+const VIEWS = ['witaj', 'start', 'dzis', 'kalendarz', 'podsumowanie', 'tydzien', 'wiecej', 'pomoc', 'druk'];
+const TAB_OF = { dzis: 'dzis', kalendarz: 'kalendarz', podsumowanie: 'podsumowanie', tydzien: 'podsumowanie', wiecej: 'wiecej', pomoc: 'wiecej' };
+const ALIASES = { bilans: 'podsumowanie' };
 let currentView = null;
+let previousView = null;
+
+function parseHash() {
+  const [v = '', sub = ''] = location.hash.slice(1).split('/');
+  return { v: ALIASES[v] || v, sub };
+}
 
 function route() {
-  let v = location.hash.slice(1) || 'dzis';
-  if (!state.pet) v = 'setup';
-  else if (!VIEWS.includes(v) || v === 'setup') v = 'dzis';
+  if (dialog.open) { dialogKey = null; dialog.close(); }
+  let { v, sub } = parseHash();
+  if (!state.pet) { if (v !== 'start' && v !== 'pomoc') v = 'witaj'; }
+  else if (!VIEWS.includes(v) || v === 'witaj' || v === 'start') v = 'dzis';
+
   for (const id of VIEWS) $('#view-' + id).hidden = id !== v;
-  $('#tabs').hidden = !state.pet || v === 'druk';
-  const tab = v === 'tydzien' ? 'bilans' : v;
+  const showTabs = !!state.pet && v !== 'druk';
+  $('#tabs').hidden = !showTabs;
+  document.body.classList.toggle('no-tabs', !showTabs);
   document.querySelectorAll('#tabs a').forEach(a => {
-    if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page');
+    if (a.dataset.tab === TAB_OF[v]) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
   document.body.dataset.view = v;
-  if (v !== currentView) window.scrollTo(0, 0);
+
+  const changed = v !== currentView;
+  if (changed) { previousView = currentView; window.scrollTo(0, 0); }
   currentView = v;
   RENDER[v]();
+
+  const el = $('#view-' + v);
+  if (changed) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
+  if (sub) {
+    const target = document.getElementById(sub);
+    if (target) {
+      if (target.tagName === 'DETAILS') target.open = true;
+      requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+    }
+  }
 }
 
 function go(v) {
@@ -148,36 +216,57 @@ function go(v) {
   else location.hash = v;
 }
 
-/* ---------- Komponent: ocena dnia ---------- */
+function rerender() {
+  if (currentView && !dialog.open) RENDER[currentView]();
+}
 
-function mountRater(slot, k, onChange) {
+/* ---------- Ocena dnia ---------- */
+
+function savedMessage() {
+  const h = new Date().getHours();
+  return h >= 18 || h < 5 ? 'Zapisane. Spokojnej nocy wam obojgu.' : 'Zapisane. W każdej chwili możesz to zmienić.';
+}
+
+function mountRater(slot, k, { onChange, inDialog } = {}) {
   const d = state.days[k];
   slot.innerHTML = `
-    <div class="rater" role="group" aria-label="Ocena dnia">
+    <div class="rater" role="group" aria-label="Jak minął dzień">
       ${RATINGS.map(r => `
-        <button type="button" class="rate rate-${r.id}" data-r="${r.id}" aria-pressed="${d && d.r === r.id}">
-          <span class="sw" aria-hidden="true">${r.sym}</span>${r.label}
+        <button type="button" class="rate rate-${r.id}" data-r="${r.id}" aria-pressed="${!!d && d.r === r.id}">
+          <span class="tick" aria-hidden="true">${ICON.check}</span>
+          ${W[r.id]}<span>${r.label}</span>
         </button>`).join('')}
     </div>
-    <label class="field note" style="margin-top:14px">
-      <span>Jedno słowo <span class="muted" style="font-weight:400">(opcjonalnie)</span></span>
-      <input type="text" maxlength="30" autocomplete="off" autocapitalize="off" enterkeyhint="done"
-        placeholder="${d ? 'np. apetyt, schody, spokój' : 'najpierw wybierz ocenę'}"
-        value="${esc(d ? d.note : '')}" ${d ? '' : 'disabled'}>
-    </label>
+    <div class="note-wrap" ${d ? '' : 'hidden'}>
+      <label class="field">
+        <span class="label">Jedno słowo <span class="muted" style="font-weight:400">(jeśli chcesz)</span></span>
+        <input type="text" maxlength="30" autocomplete="off" autocapitalize="none" enterkeyhint="done"
+          placeholder="np. apetyt, spacer, spokój" value="${esc(d ? d.note : '')}">
+      </label>
+      <div class="chips" aria-label="Ostatnio użyte słowa"></div>
+    </div>
     <p class="saved" aria-live="polite"></p>`;
 
   const input = $('input', slot);
   const msg = $('.saved', slot);
+  const wrap = $('.note-wrap', slot);
+  const chips = $('.chips', slot);
+
+  const drawChips = () => {
+    const cur = state.days[k] ? state.days[k].note.toLowerCase() : '';
+    const list = recentNotes(k).filter(n => n.toLowerCase() !== cur);
+    chips.innerHTML = list.map(n => `<button type="button" class="chip">${esc(n)}</button>`).join('');
+    chips.hidden = !list.length;
+  };
+  drawChips();
 
   slot.querySelectorAll('.rate').forEach(btn => btn.addEventListener('click', () => {
     const prev = state.days[k];
     state.days[k] = { r: btn.dataset.r, note: prev ? prev.note : '' };
-    if (!save()) return;
+    if (!save()) { if (prev) state.days[k] = prev; else delete state.days[k]; return; }
     slot.querySelectorAll('.rate').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-    input.disabled = false;
-    input.placeholder = 'np. apetyt, schody, spokój';
-    msg.textContent = `Zapisano: ${R[btn.dataset.r].label.toLowerCase()} dzień.`;
+    wrap.hidden = false;
+    msg.textContent = inDialog ? 'Zapisane.' : savedMessage();
     if (onChange) onChange();
   }));
 
@@ -187,14 +276,27 @@ function mountRater(slot, k, onChange) {
     save();
   });
   input.addEventListener('change', () => {
-    if (state.days[k]) msg.textContent = input.value.trim() ? 'Notatka zapisana.' : 'Notatka usunięta.';
+    if (!state.days[k]) return;
+    msg.textContent = input.value.trim() ? 'Słowo zapisane.' : 'Słowo usunięte.';
+    drawChips();
+    if (onChange) onChange();
   });
   input.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !input.closest('form')) input.blur();
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+  });
+  chips.addEventListener('click', e => {
+    const c = e.target.closest('.chip');
+    if (!c || !state.days[k]) return;
+    input.value = c.textContent;
+    state.days[k].note = c.textContent;
+    if (!save()) return;
+    msg.textContent = 'Słowo zapisane.';
+    drawChips();
+    if (onChange) onChange();
   });
 }
 
-/* ---------- Okno edycji dnia ---------- */
+/* ---------- Okno dnia ---------- */
 
 const dialog = $('#day-dialog');
 let dialogKey = null;
@@ -202,241 +304,452 @@ let dialogKey = null;
 function openDay(k) {
   if (k > keyOf(today())) return;
   dialogKey = k;
-  $('#dd-title').textContent = fmtLong(parseKey(k)) + ' ' + parseKey(k).getFullYear();
-  mountRater($('.rater-slot', dialog), k);
+  const d = parseKey(k);
+  $('#dd-title').textContent = fmtLong(d) + (d.getFullYear() !== today().getFullYear() ? ' ' + d.getFullYear() : '');
+  mountDialogRater();
   if (typeof dialog.showModal === 'function') dialog.showModal();
   else dialog.setAttribute('open', '');
+}
+
+function mountDialogRater() {
+  const clear = $('#dd-clear');
+  clear.hidden = !state.days[dialogKey];
+  mountRater($('.rater-slot', dialog), dialogKey, { inDialog: true, onChange: () => { clear.hidden = !state.days[dialogKey]; } });
 }
 
 $('#dd-clear').addEventListener('click', () => {
   if (!dialogKey || !state.days[dialogKey]) return;
   delete state.days[dialogKey];
   save();
-  mountRater($('.rater-slot', dialog), dialogKey);
-  $('.saved', dialog).textContent = 'Ocena usunięta.';
+  mountDialogRater();
+  $('.saved', dialog).textContent = 'Wpis usunięty.';
 });
 dialog.addEventListener('close', () => { dialogKey = null; if (currentView) RENDER[currentView](); });
 dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
 
 /* ---------- Wspólne fragmenty ---------- */
 
+function avatarHTML(pet, cls = '') {
+  return `<div class="avatar ${cls}">${pet && pet.photo ? `<img src="${pet.photo}" alt="">` : ICON.paw}</div>`;
+}
+
+function dayLabel(k, start, tk) {
+  const d = parseKey(k), e = state.days[k];
+  const what = k > tk ? 'jeszcze nie było' : e ? R[e.r].label.toLowerCase() : k < start ? 'przed rozpoczęciem notatek' : 'bez wpisu';
+  return `${fmtLong(d)}: ${what}${e && e.note ? ', ' + e.note : ''}`;
+}
+
+function dayCell(k, start, tk) {
+  const d = parseKey(k), e = state.days[k];
+  const future = k > tk, pre = !e && k < start;
+  const cls = ['day', e ? 'r-' + e.r : '', future ? 'future' : '', pre ? 'pre' : '', k === tk ? 'today' : ''].join(' ');
+  return `<button type="button" class="${cls}" data-open-day="${k}" ${future ? 'disabled' : ''} aria-label="${esc(dayLabel(k, start, tk))}"${k === tk ? ' aria-current="date"' : ''}>
+    <span class="n" aria-hidden="true">${d.getDate()}</span>${e ? W[e.r] : ''}${e && e.note ? '<span class="note-dot" aria-hidden="true"></span>' : ''}</button>`;
+}
+
 function weekStrip(end) {
+  const tk = keyOf(today()), start = startKey();
   return `<ol class="week">${rangeKeys(end, 7).map(k => {
     const d = parseKey(k), e = state.days[k];
-    const label = `${fmtLong(d)}: ${e ? R[e.r].label.toLowerCase() : 'bez oceny'}${e && e.note ? ', ' + e.note : ''}`;
-    return `<li><button type="button" class="wcell ${e ? 'r-' + e.r : ''}" data-open-day="${k}" aria-label="${esc(label)}">
-      <span class="wd">${WD_SHORT[d.getDay()]}</span><span class="sym" aria-hidden="true">${e ? R[e.r].sym : ''}</span></button></li>`;
+    return `<li><button type="button" class="wcell ${e ? 'r-' + e.r : ''} ${k === tk ? 'today' : ''}" data-open-day="${k}" aria-label="${esc(dayLabel(k, start, tk))}">
+      <span class="wd" aria-hidden="true">${k === tk ? 'Dziś' : WD_SHORT[d.getDay()]}</span>${e ? W[e.r] : W.none}</button></li>`;
   }).join('')}</ol>`;
 }
 
-function denseStrip(keys, start) {
-  return `<ol class="strip" aria-hidden="true">${keys.map(k => {
-    const e = state.days[k];
-    const cls = e ? 'r-' + e.r : k < start ? 'pre' : '';
-    return `<li class="${cls}" title="${esc(fmtDay(parseKey(k)) + ': ' + (e ? R[e.r].label.toLowerCase() : 'bez oceny'))}"></li>`;
-  }).join('')}</ol>
-  <div class="strip-axis" aria-hidden="true"><span>${fmtNum(parseKey(keys[0]))}</span><span>${fmtNum(parseKey(keys[keys.length - 1]))}</span></div>`;
+function miniGrid(keys, start) {
+  const tk = keyOf(today());
+  const off = (parseKey(keys[0]).getDay() + 6) % 7;
+  const cells = WD_HEAD.map(w => `<div class="wdh" aria-hidden="true">${w}</div>`);
+  for (let i = 0; i < off; i++) cells.push('<div></div>');
+  for (const k of keys) cells.push(dayCell(k, start, tk));
+  return `<div class="cal mini">${cells.join('')}</div>`;
 }
 
-function countsList(c) {
-  return `<dl class="counts">
-    ${RATINGS.map(r => `<div><dt><span class="sw sw-${r.id}" aria-hidden="true">${r.sym}</span>${r.plural}</dt><dd>${c[r.id]}</dd></div>`).join('')}
-    <div><dt><span class="sw sw-none" aria-hidden="true"></span>Bez oceny</dt><dd>${c.none}</dd></div>
-  </dl>`;
+function statTiles(c) {
+  return `<div class="tiles">
+    ${RATINGS.map(r => `<div class="tile t-${r.id}">${W[r.id]}<span class="num">${c[r.id]}</span><span class="lbl">${r.many}</span></div>`).join('')}
+    <div class="tile">${W.none}<span class="num">${c.none}</span><span class="lbl">bez wpisu</span></div>
+  </div>`;
 }
 
-function statBlock(title, keys, start, hint) {
+function periodBlock(title, keys, start, hint) {
   const c = countKeys(keys, start);
-  const pre = c.pre
-    ? `<p class="hint">Zapiski od ${fmtDay(parseKey(start))}. Wcześniejszych ${c.pre} ${daysWord(c.pre)} nie liczono.</p>` : '';
   return `<section class="card">
-    <div><h2 class="h3">${title}</h2><p class="hint">${fmtRange(keys)}${hint ? '<br>' + hint : ''}</p></div>
-    ${denseStrip(keys, start)}
-    ${countsList(c)}
-    ${pre}
+    <div><h2>${title}</h2><p class="muted small">${fmtRange(keys)}${hint ? '<br>' + hint : ''}</p></div>
+    ${miniGrid(keys, start)}
+    ${statTiles(c)}
+    ${c.pre ? `<p class="hint">Notatki zaczynają się ${fmtDay(parseKey(start))}. Wcześniejszych ${c.pre} ${dayWord(c.pre)} nie liczymy.</p>` : ''}
   </section>`;
 }
 
-function reviewTable(weeks, compact) {
+function reviewTable(weeks) {
   const texts = [...state.pet.loves];
   for (const w of weeks) for (const i of state.reviews[w].items) if (!texts.includes(i.t)) texts.push(i.t);
-  const head = weeks.map(w => `<th scope="col">${compact ? '' : 'od '}${fmtNum(parseKey(w))}</th>`).join('');
+  const head = weeks.map(w => `<th scope="col">${fmtNum(parseKey(w))}</th>`).join('');
   const rows = texts.map(t => `<tr><th scope="row">${esc(t)}</th>${weeks.map(w => {
     const it = state.reviews[w].items.find(i => i.t === t);
     const v = it ? it.v : undefined;
     return `<td class="${v === true ? 'yes' : v === false ? 'no' : ''}">${v === true ? 'tak' : v === false ? 'nie' : '–'}</td>`;
   }).join('')}</tr>`).join('');
-  return `<div class="table-wrap"><table class="rev"><thead><tr><th scope="col">Ulubiona rzecz</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="table-wrap"><table><thead><tr><th scope="col">Tydzień od</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
+
+function installHelp() {
+  if (isStandalone()) return `<p class="row" style="gap:8px">${ICON.check}<span>Aplikacja jest już na ekranie telefonu.</span></p>`;
+  if (installPrompt) {
+    return `<p>Jedno stuknięcie i aplikacja pojawi się na ekranie telefonu, jak każda inna.</p>
+      <button type="button" class="btn primary" data-action="install">${ICON.plusSquare}Dodaj do ekranu telefonu</button>`;
+  }
+  if (IS_IOS) {
+    return `<ol class="plain">
+        <li>Otwórz tę stronę w Safari.</li>
+        <li>Stuknij <span class="kbd">${ICON.share}Udostępnij</span> na dole ekranu.</li>
+        <li>Przewiń listę i wybierz <strong>Do ekranu początkowego</strong>.</li>
+        <li>Stuknij <strong>Dodaj</strong>. Od teraz otwieraj notatki ikoną z ekranu.</li>
+      </ol>
+      <p class="hint">Na iPhonie notatki w Safari i w aplikacji na ekranie zapisują się osobno. Najlepiej używać tylko ikony z ekranu. Jeśli masz już wpisy w Safari, zapisz kopię i wczytaj ją w aplikacji.</p>`;
+  }
+  if (IS_ANDROID) {
+    return `<ol class="plain">
+        <li>Otwórz menu przeglądarki <span class="kbd">${ICON.dots}</span> w prawym górnym rogu.</li>
+        <li>Wybierz <strong>Dodaj do ekranu głównego</strong> albo <strong>Zainstaluj aplikację</strong>.</li>
+        <li>Potwierdź. Ikona pojawi się obok innych aplikacji.</li>
+      </ol>`;
+  }
+  return `<p>Najwygodniej korzystać w telefonie. Otwórz ten adres w telefonie i dodaj go do ekranu:</p>
+    <p class="url">${esc(location.href.split('#')[0])}</p>`;
+}
+
+function reminderHelp() {
+  if (IS_IOS) {
+    return `<ol class="plain">
+      <li>Stuknij przycisk powyżej.</li>
+      <li>Pojawi się podgląd wydarzenia. Wybierz <strong>Dodaj wszystko</strong> albo <strong>Dodaj do kalendarza</strong>.</li>
+      <li>Jeśli zamiast tego plik się pobierze, otwórz go z listy pobranych plików.</li>
+    </ol>`;
+  }
+  if (IS_ANDROID) {
+    return `<ol class="plain">
+      <li>Stuknij przycisk powyżej. Pobierze się mały plik.</li>
+      <li>Otwórz go z powiadomienia albo z folderu Pobrane i wybierz Kalendarz.</li>
+      <li>Zatwierdź dodanie wydarzenia.</li>
+    </ol>
+    <p class="hint">Jeśli telefon nie proponuje kalendarza, zaimportuj plik w Kalendarzu Google na komputerze: Ustawienia, Importuj i eksportuj.</p>`;
+  }
+  return `<p>Plik otworzysz w kalendarzu na komputerze (Outlook, Kalendarz Google, Kalendarz Apple). Jeśli to ten sam kalendarz, który masz w telefonie, przypomnienie pojawi się też tam.</p>`;
+}
+
+/* ---------- Formularz profilu ---------- */
 
 function profileFormHTML(pet, submitLabel) {
   const loves = (pet ? pet.loves : []).concat(['', '', '', '', '']).slice(0, 5);
-  const ph = ['np. spacer wokół bloku', 'np. witanie przy drzwiach', 'np. kawałek sera', 'np. leżenie na słońcu', 'np. zabawa piłką'];
+  const ph = ['np. spacer wokół bloku', 'np. witanie przy drzwiach', 'np. kawałek sera', 'np. drzemka na słońcu', 'np. zabawa piłką'];
+  const isCat = pet && pet.species === 'kot';
   return `<form class="stack profile-form" novalidate>
-    <label class="field"><span>Imię</span>
-      <input type="text" name="name" required maxlength="40" autocomplete="off" value="${esc(pet ? pet.name : '')}"></label>
-    <fieldset class="field"><legend>Gatunek</legend>
-      <div class="seg" style="margin-top:6px">
-        <label><input type="radio" name="species" value="pies" ${!pet || pet.species !== 'kot' ? 'checked' : ''}><span>Pies</span></label>
-        <label><input type="radio" name="species" value="kot" ${pet && pet.species === 'kot' ? 'checked' : ''}><span>Kot</span></label>
+    <label class="field"><span class="label">Imię</span>
+      <input type="text" name="name" required maxlength="40" autocomplete="off" autocapitalize="words" value="${esc(pet ? pet.name : '')}"></label>
+
+    <fieldset class="field"><legend>Pies czy kot?</legend>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="species" value="pies" ${isCat ? '' : 'checked'}><span>${ART.dogPlain}Pies</span></label>
+        <label class="choice"><input type="radio" name="species" value="kot" ${isCat ? 'checked' : ''}><span>${ART.catPlain}Kot</span></label>
       </div>
     </fieldset>
+
+    <div class="field">
+      <span class="label">Zdjęcie <span class="muted" style="font-weight:400">(jeśli chcesz)</span></span>
+      <div class="photo-pick">
+        <div class="photo-preview">${avatarHTML(pet, 'big')}</div>
+        <div class="stack">
+          <label class="btn">${ICON.camera}<span class="photo-label">${pet && pet.photo ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'}</span><input type="file" accept="image/*" hidden name="photo"></label>
+          <button type="button" class="btn quiet" data-photo-remove ${pet && pet.photo ? '' : 'hidden'}>Usuń zdjęcie</button>
+        </div>
+      </div>
+      <p class="hint">Zdjęcie zostaje w telefonie. Pojawi się na ekranie Dziś i na stronie dla weterynarza.</p>
+    </div>
+
+    <hr class="rule">
+
     <fieldset class="field"><legend>Pięć rzeczy, które lubi</legend>
-      <p class="hint" style="margin:4px 0 8px">Zwykłe, codzienne rzeczy, które łatwo zauważyć. Raz w tygodniu sprawdzisz, które z nich nadal się zdarzają.</p>
-      ${loves.map((l, i) => `<input type="text" name="love" maxlength="60" autocomplete="off" aria-label="Ulubiona rzecz ${i + 1}" placeholder="${ph[i]}" value="${esc(l)}">`).join('')}
+      <p class="hint" style="margin-bottom:6px">Drobne, codzienne przyjemności. Raz w tygodniu sprawdzisz, które z nich nadal się zdarzają.</p>
+      <div class="loves">
+        ${loves.map((l, i) => `<label><span class="num" aria-hidden="true">${i + 1}</span>
+          <input type="text" name="love" maxlength="60" autocomplete="off" aria-label="Ulubiona rzecz ${i + 1}" placeholder="${ph[i]}" value="${esc(l)}"></label>`).join('')}
+      </div>
     </fieldset>
+
     <p class="error" role="alert" hidden></p>
-    <button class="btn primary" type="submit">${submitLabel}</button>
+    <button class="btn primary wide" type="submit">${submitLabel}</button>
     <p class="saved" aria-live="polite"></p>
   </form>`;
 }
 
+function readPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, PHOTO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * s));
+      c.height = Math.max(1, Math.round(img.naturalHeight * s));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Nie udało się odczytać zdjęcia')); };
+    img.src = url;
+  });
+}
+
 function bindProfileForm(root, onDone) {
   const form = $('.profile-form', root);
+  const err = $('.error', form);
+  let photo = state.pet ? state.pet.photo : null;
+
+  const showPhoto = () => {
+    $('.photo-preview', form).innerHTML = avatarHTML({ photo }, 'big');
+    $('.photo-label', form).textContent = photo ? 'Zmień zdjęcie' : 'Dodaj zdjęcie';
+    $('[data-photo-remove]', form).hidden = !photo;
+  };
+
+  form.querySelector('[name="photo"]').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try { photo = await readPhoto(f); showPhoto(); }
+    catch (x) { err.textContent = 'Nie udało się wczytać tego zdjęcia. Spróbuj innego.'; err.hidden = false; }
+  });
+  $('[data-photo-remove]', form).addEventListener('click', () => { photo = null; showPhoto(); });
+
   form.addEventListener('submit', e => {
     e.preventDefault();
-    const err = $('.error', form);
     const name = form.elements.name.value.trim();
     const loves = [...form.querySelectorAll('[name="love"]')].map(i => i.value.trim()).filter(Boolean);
     const species = form.querySelector('[name="species"]:checked').value;
     err.hidden = true;
     if (!name) { err.textContent = 'Wpisz imię.'; err.hidden = false; form.elements.name.focus(); return; }
-    if (!loves.length) { err.textContent = 'Wpisz przynajmniej jedną ulubioną rzecz.'; err.hidden = false; form.querySelector('[name="love"]').focus(); return; }
+    if (!loves.length) { err.textContent = 'Wpisz przynajmniej jedną ulubioną rzecz. Resztę można dodać później.'; err.hidden = false; form.querySelector('[name="love"]').focus(); return; }
     const isNew = !state.pet;
-    state.pet = { name, species, loves };
+    const prev = state.pet;
+    state.pet = { name, species, loves, photo };
     if (isNew) state.created = keyOf(today());
-    if (!save()) return;
+    if (!save()) { state.pet = prev; return; }
     if (isNew) requestPersistence();
     onDone(form);
   });
 }
 
-/* ---------- Widoki ---------- */
+/* ---------- Ekran powitalny ---------- */
 
-function renderSetup() {
-  const el = $('#view-setup');
+function renderWitaj() {
+  const el = $('#view-witaj');
+  const iosBrowser = IS_IOS && !isStandalone();
   el.innerHTML = `
-    <header>
-      <h1>Dobre dni, złe dni</h1>
-      <p class="lead">${DISCLAIMER}</p>
+    <div class="hero">${ART.duo}</div>
+    <header class="stack" style="gap:10px">
+      <h1 style="font-size:2.3rem">Dobre dni, złe dni</h1>
+      <p class="lead"><em>${DISCLAIMER}</em></p>
     </header>
+    <div class="prose">
+      <p>Opieka nad starym albo chorym zwierzęciem jest trudna. Dni zlewają się ze sobą, a jeden zły wieczór potrafi przesłonić cały spokojny tydzień.</p>
+      <p>Ta aplikacja pomaga to uporządkować. Co wieczór jedno stuknięcie, a po kilku tygodniach widać, jak było naprawdę. Na rozmowę z weterynarzem i z bliskimi.</p>
+    </div>
+
     <section class="card">
-      <p>Co wieczór jedna ocena dnia: dobry, taki sobie albo zły. Po kilku tygodniach masz zapis zamiast samych wrażeń, na rozmowę z weterynarzem i z bliskimi.</p>
-      <p class="muted small">Dane zostają tylko na tym urządzeniu. Bez konta, bez serwera.</p>
+      <h2>Jak to działa</h2>
+      <ol class="steps">
+        <li><span class="badge">${W.good}</span><div><strong>Co wieczór</strong>Jak minął dzień: dobry, taki sobie czy zły. To zajmuje kilka sekund.</div></li>
+        <li><span class="badge">${ICON.heart}</span><div><strong>Raz w tygodniu</strong>Które z ulubionych rzeczy nadal się zdarzają.</div></li>
+        <li><span class="badge">${ICON.doc}</span><div><strong>Przed wizytą</strong>Jedna strona z ostatnimi 30 dniami, do pokazania weterynarzowi.</div></li>
+      </ol>
     </section>
-    <section class="card">
-      <h2 class="h3">Kogo dotyczą notatki</h2>
-      ${profileFormHTML(null, 'Zacznij')}
+
+    <section class="soft">
+      <div class="section-title">${ICON.lock}<h2 class="h3">Notatki zostają u ciebie</h2></div>
+      <p>Wszystko zapisuje się tylko w tym telefonie. Nie ma konta ani logowania. Nikt inny tego nie widzi.</p>
     </section>
-    <p class="muted small">Masz kopię z innego urządzenia?
-      <label class="link">Wczytaj plik .json<input type="file" accept=".json,application/json" hidden data-import></label></p>`;
+
+    ${iosBrowser ? `
+    <section class="soft peach" id="iphone">
+      <div class="section-title">${ICON.phone}<h2 class="h3">Na iPhonie: najpierw ikona na ekranie</h2></div>
+      <p>Zanim zaczniesz, dodaj aplikację do ekranu początkowego i otwieraj ją stamtąd. Notatki w Safari i w aplikacji na ekranie zapisują się osobno.</p>
+      ${installHelp()}
+    </section>` : ''}
+
+    <a class="btn primary wide" href="#start">Zaczynamy</a>
+    <p class="center muted small">Masz kopię z innego telefonu?
+      <label class="linkish">Wczytaj ją<input type="file" accept=".json,application/json" hidden data-import></label></p>
+    <p class="center small"><a href="#pomoc">Pytania i pomoc</a></p>`;
+}
+
+function renderStart() {
+  const el = $('#view-start');
+  el.innerHTML = `
+    <a class="back" href="#witaj">${ICON.left}Wróć</a>
+    <header class="stack" style="gap:8px">
+      <h1>O kim są te notatki?</h1>
+      <p class="lead">Kilka informacji na początek. Wszystko można później zmienić.</p>
+    </header>
+    <section class="card">${profileFormHTML(null, 'Gotowe, zaczynamy')}</section>`;
   bindProfileForm(el, () => go('dzis'));
+}
+
+/* ---------- Dziś ---------- */
+
+function firstStepsHTML() {
+  if (state.ui.firstStepsHidden) return '';
+  const homeDone = isStandalone();
+  const remDone = state.ui.reminderAdded;
+  if (homeDone && remDone) return '';
+  const homeAction = installPrompt
+    ? '<button type="button" class="linkish" data-action="install">Dodaj teraz</button>'
+    : '<a href="#wiecej/ekran">Jak to zrobić</a>';
+  return `<section class="soft peach" aria-labelledby="fs-title">
+    <h2 class="h3" id="fs-title">Na początek</h2>
+    <p>Dwie rzeczy, dzięki którym wieczorny wpis zajmie chwilę.</p>
+    <ul class="todo">
+      <li class="${homeDone ? 'done' : ''}">${homeDone ? ICON.check : ICON.phone}
+        <div><strong>Ikona na ekranie telefonu</strong>${homeDone ? '<span class="muted">Gotowe.</span>' : homeAction}</div></li>
+      <li class="${remDone ? 'done' : ''}">${remDone ? ICON.check : ICON.bell}
+        <div><strong>Wieczorne przypomnienie</strong>${remDone ? '<span class="muted">Dodane do kalendarza.</span>' : '<a href="#wiecej/przypomnienie">Ustaw godzinę</a>'}</div></li>
+    </ul>
+    <button type="button" class="btn quiet" data-action="hide-first-steps" style="align-self:flex-start;padding-left:0">Ukryj</button>
+  </section>`;
+}
+
+function backupNudgeHTML() {
+  if (Object.keys(state.days).length < 14) return '';
+  const old = iso => !iso || Date.now() - new Date(iso).getTime() > 30 * 864e5;
+  if (!old(state.lastExport) || !old(state.ui.backupNudgeAt)) return '';
+  return `<section class="soft">
+    <div class="section-title">${ICON.download}<h2 class="h3">Kopia notatek</h2></div>
+    <p>Notatki są tylko w tym telefonie. Warto co jakiś czas zapisać kopię, na wypadek zgubienia albo wymiany telefonu.</p>
+    <div class="row">
+      <button type="button" class="btn" data-action="export">Zapisz kopię</button>
+      <button type="button" class="btn quiet" data-action="snooze-backup">Nie teraz</button>
+    </div>
+  </section>`;
+}
+
+function reviewCardHTML() {
+  if (!state.pet.loves.length) return '';
+  if (state.reviews[keyOf(mondayOf(today()))]) {
+    return `<p class="muted small center">Przegląd ulubionych rzeczy w tym tygodniu jest zapisany. <a href="#tydzien">Zmień</a></p>`;
+  }
+  return `<section class="soft">
+    <div class="section-title">${ICON.heart}<h2 class="h3">Raz w tygodniu: ulubione rzeczy</h2></div>
+    <p>Zaznacz, które z ulubionych rzeczy nadal się zdarzają. To zajmie minutę.</p>
+    <a class="btn" href="#tydzien">Zaczynam</a>
+  </section>`;
 }
 
 function renderDzis() {
   const el = $('#view-dzis');
-  const t = today(), k = keyOf(t);
-  const yk = keyOf(addDays(t, -1));
-  const wk = keyOf(mondayOf(t));
+  const t = today(), k = keyOf(t), yk = keyOf(addDays(t, -1));
   const missingYesterday = !state.days[yk] && startKey() <= yk;
-  const reviewDone = !!state.reviews[wk];
 
   el.innerHTML = `
-    <header>
-      <h1>${esc(state.pet.name)}</h1>
-      <p class="sub">${cap(fmtLong(t))}</p>
+    <header class="top">
+      ${avatarHTML(state.pet)}
+      <div class="titles"><h1>${esc(state.pet.name)}</h1><p class="date">${fmtLong(t)}</p></div>
+      <a class="help-btn" href="#pomoc">${ICON.help}<span>Pomoc</span></a>
     </header>
-    <p class="disclaimer">${DISCLAIMER}</p>
+
     <section class="card">
-      <h2 class="q">Jak minął dzień?</h2>
+      <h2 class="question">Jak minął dzisiejszy dzień?</h2>
       <div class="rater-slot"></div>
+      <details class="explain">
+        <summary>Nie wiesz, co wybrać?</summary>
+        <div class="prose">${HOW_TO_RATE}</div>
+      </details>
     </section>
+
     ${missingYesterday ? `
-      <section class="card">
-        <p>Brak oceny z wczoraj (${fmtLong(addDays(t, -1))}).</p>
-        <button type="button" class="btn" data-open-day="${yk}">Uzupełnij wczoraj</button>
-      </section>` : ''}
-    ${state.pet.loves.length ? (reviewDone
-      ? `<p class="muted small">Przegląd ulubionych rzeczy w tym tygodniu jest zrobiony. <a href="#tydzien">Zmień</a></p>`
-      : `<section class="card">
-          <h2 class="h3">Przegląd tygodnia</h2>
-          <p>Które z ulubionych rzeczy nadal się zdarzają? To zajmie minutę.</p>
-          <a class="btn" href="#tydzien">Zrób przegląd</a>
-        </section>`) : ''}
-    <section class="card">
+    <section class="soft">
+      <p>Wczoraj nie ma wpisu. To nic, możesz go dodać teraz.</p>
+      <button type="button" class="btn" data-open-day="${yk}">Dodaj wczorajszy dzień</button>
+    </section>` : ''}
+
+    ${firstStepsHTML()}
+    ${backupNudgeHTML()}
+    ${reviewCardHTML()}
+
+    <section class="section">
       <h2 class="h3">Ostatnie 7 dni</h2>
       <div class="week-slot">${weekStrip(t)}</div>
-    </section>`;
+      <p class="muted small">Stuknij dzień, żeby dodać albo zmienić wpis. Cały miesiąc jest w zakładce Kalendarz.</p>
+    </section>
 
-  mountRater($('.rater-slot', el), k, () => { $('.week-slot', el).innerHTML = weekStrip(t); });
+    <p class="footnote">${DISCLAIMER}</p>`;
+
+  mountRater($('.rater-slot', el), k, { onChange: () => { $('.week-slot', el).innerHTML = weekStrip(t); } });
 }
+
+/* ---------- Kalendarz ---------- */
 
 let calMonth = null;
 
 function renderKalendarz() {
   const el = $('#view-kalendarz');
-  const t = today(), tk = keyOf(t);
+  const t = today(), tk = keyOf(t), start = startKey();
   if (!calMonth) calMonth = new Date(t.getFullYear(), t.getMonth(), 1);
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
   const offset = (new Date(y, m, 1).getDay() + 6) % 7;
   const dim = new Date(y, m + 1, 0).getDate();
   const isCurrent = y === t.getFullYear() && m === t.getMonth();
-  const start = startKey();
+  const prevMonthEnd = keyOf(new Date(y, m, 0));
+  const canPrev = prevMonthEnd >= start;
 
-  const cells = [];
-  ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'].forEach(w => cells.push(`<div class="wdh" aria-hidden="true">${w}</div>`));
+  const cells = WD_HEAD.map(w => `<div class="wdh" aria-hidden="true">${w}</div>`);
   for (let i = 0; i < offset; i++) cells.push('<div></div>');
   const monthKeys = [];
   for (let i = 1; i <= dim; i++) {
-    const d = new Date(y, m, i), k = keyOf(d), e = state.days[k];
-    const future = k > tk;
-    if (!future) monthKeys.push(k);
-    const label = `${i} ${MONTHS_GEN[m]}: ${future ? 'jeszcze nie było' : e ? R[e.r].label.toLowerCase() : 'bez oceny'}${e && e.note ? ', ' + e.note : ''}`;
-    cells.push(`<button type="button" class="day ${e ? 'r-' + e.r : ''} ${k === tk ? 'is-today' : ''}" data-open-day="${k}"
-      ${future ? 'disabled' : ''} aria-label="${esc(label)}" ${k === tk ? 'aria-current="date"' : ''}>
-      <span class="n">${i}</span><span class="s" aria-hidden="true">${e ? R[e.r].sym : ''}</span>${e && e.note ? '<span class="dot" aria-hidden="true"></span>' : ''}</button>`);
+    const k = keyOf(new Date(y, m, i));
+    if (k <= tk) monthKeys.push(k);
+    cells.push(dayCell(k, start, tk));
   }
   const c = countKeys(monthKeys, start);
-  const prevMonthEnd = keyOf(new Date(y, m, 0));
-  const canPrev = prevMonthEnd >= start || Object.keys(state.days).some(k => k <= prevMonthEnd);
 
   el.innerHTML = `
-    <header><h1>Kalendarz</h1><p class="sub">Stuknij dzień, aby dodać lub zmienić ocenę.</p></header>
+    <header class="stack" style="gap:6px">
+      <h1>Kalendarz</h1>
+      <p class="lead">Stuknij dowolny dzień, żeby dodać albo zmienić wpis. Uzupełnianie wstecz jest w porządku.</p>
+    </header>
     <section class="card">
       <div class="cal-head">
-        <button type="button" class="btn ghost" data-cal="-1" aria-label="Poprzedni miesiąc" ${canPrev ? '' : 'disabled'}>‹</button>
+        <button type="button" class="icon-btn" data-cal="-1" aria-label="Poprzedni miesiąc" ${canPrev ? '' : 'disabled'}>${ICON.left}</button>
         <h2 aria-live="polite">${MONTHS[m]} ${y}</h2>
-        <button type="button" class="btn ghost" data-cal="1" aria-label="Następny miesiąc" ${isCurrent ? 'disabled' : ''}>›</button>
+        <button type="button" class="icon-btn" data-cal="1" aria-label="Następny miesiąc" ${isCurrent ? 'disabled' : ''}>${ICON.right}</button>
       </div>
       <div class="cal">${cells.join('')}</div>
       <div class="legend" aria-hidden="true">
-        ${RATINGS.map(r => `<span><span class="sw sw-${r.id}">${r.sym}</span>${r.label.toLowerCase()}</span>`).join('')}
-        <span><span class="sw sw-none"></span>bez oceny</span>
-        <span>• notatka</span>
+        ${RATINGS.map(r => `<span>${W[r.id]}${r.label.toLowerCase()}</span>`).join('')}
+        <span><span class="dot"></span>jest słowo</span>
       </div>
     </section>
-    ${monthKeys.length ? `<section class="card"><h2 class="h3">W tym miesiącu</h2>${countsList(c)}</section>` : ''}`;
+    ${monthKeys.length ? `<section class="card"><h2 class="h3">W tym miesiącu</h2>${statTiles(c)}</section>` : ''}`;
 }
+
+/* ---------- Podsumowanie ---------- */
 
 function notesBlock(keys) {
   const withNotes = keys.filter(k => state.days[k] && state.days[k].note).reverse();
   if (!withNotes.length) return '';
   return `<section class="card">
-    <h2 class="h3">Notatki z ostatnich 30 dni</h2>
+    <h2>Słowa z ostatnich 30 dni</h2>
     <ul class="notes">${withNotes.map(k => {
       const e = state.days[k], d = parseKey(k);
-      return `<li><button type="button" data-open-day="${k}">
-        <span class="sw sw-${e.r}" aria-hidden="true">${R[e.r].sym}</span>
+      return `<li><button type="button" data-open-day="${k}">${W[e.r]}
         <span class="d">${fmtDay(d)}, ${WD_SHORT[d.getDay()].toLowerCase()}</span>
-        <span>${esc(e.note)}</span></button></li>`;
+        <span class="t">${esc(e.note)}</span></button></li>`;
     }).join('')}</ul>
   </section>`;
 }
 
-function renderBilans() {
-  const el = $('#view-bilans');
-  const t = today();
-  const start = startKey();
+function renderPodsumowanie() {
+  const el = $('#view-podsumowanie');
+  const t = today(), start = startKey();
   const k30 = rangeKeys(t, 30), k14 = k30.slice(-14);
   const prev14 = rangeKeys(addDays(t, -14), 14);
   const showPrev = prev14.some(k => state.days[k]);
@@ -444,52 +757,63 @@ function renderBilans() {
   const doneNow = !!state.reviews[keyOf(mondayOf(t))];
 
   el.innerHTML = `
-    <header><h1>Bilans</h1><p class="sub">Liczba dni każdego rodzaju, bez interpretacji.</p></header>
-    ${statBlock('Ostatnie 14 dni', k14, start)}
-    ${statBlock('Ostatnie 30 dni', k30, start)}
-    ${showPrev ? statBlock('Poprzednie 14 dni', prev14, start, 'Do porównania z ostatnimi 14 dniami.') : ''}
+    <header class="stack" style="gap:6px">
+      <h1>Podsumowanie</h1>
+      <p class="lead">Jak wyglądały ostatnie tygodnie. Same fakty, bez ocen i wniosków.</p>
+    </header>
+    ${periodBlock('Ostatnie 14 dni', k14, start)}
+    ${periodBlock('Ostatnie 30 dni', k30, start)}
+    ${showPrev ? periodBlock('Wcześniejsze 14 dni', prev14, start, 'Do porównania z ostatnimi dwoma tygodniami.') : ''}
     ${notesBlock(k30)}
     <section class="card">
-      <h2 class="h3">Ulubione rzeczy, tydzień po tygodniu</h2>
-      ${weeks.length ? reviewTable(weeks) + '<p class="hint">Kolumny to tygodnie, podpisane datą poniedziałku.</p>'
-        : '<p class="muted">Nie ma jeszcze żadnego przeglądu.</p>'}
+      <div class="section-title">${ICON.heart}<h2>Ulubione rzeczy</h2></div>
+      ${weeks.length
+        ? reviewTable(weeks) + '<p class="hint">Każda kolumna to jeden tydzień, podpisany datą poniedziałku.</p>'
+        : '<p class="prose">Nie ma jeszcze żadnego przeglądu. Pierwszy możesz zrobić od razu.</p>'}
       ${state.pet.loves.length ? `<a class="btn ${doneNow ? '' : 'primary'}" href="#tydzien">${doneNow ? 'Zmień przegląd tego tygodnia' : 'Zrób przegląd tego tygodnia'}</a>` : ''}
     </section>
-    <a class="btn" href="#druk">Strona do wydruku dla weterynarza</a>`;
+    <section class="soft">
+      <div class="section-title">${ICON.doc}<h2 class="h3">Dla weterynarza</h2></div>
+      <p>Jedna strona z ostatnimi 30 dniami. Do wydruku, do zapisania jako PDF albo do pokazania na telefonie.</p>
+      <a class="btn primary" href="#druk">Przygotuj stronę</a>
+    </section>`;
 }
+
+/* ---------- Przegląd tygodnia ---------- */
 
 function renderTydzien() {
   const el = $('#view-tydzien');
   const mon = mondayOf(today()), wk = keyOf(mon), sun = addDays(mon, 6);
   const existing = state.reviews[wk];
   const loves = state.pet.loves;
+  const back = previousView && previousView !== 'tydzien' ? previousView : 'dzis';
 
   if (!loves.length) {
-    el.innerHTML = `<header><h1>Przegląd tygodnia</h1></header>
-      <section class="card"><p>Najpierw wpisz ulubione rzeczy w profilu.</p><a class="btn" href="#wiecej">Przejdź do profilu</a></section>`;
+    el.innerHTML = `<header class="stack"><h1>Ulubione rzeczy</h1></header>
+      <section class="card"><p>Najpierw wpisz ulubione rzeczy w profilu.</p><a class="btn" href="#wiecej/profil">Przejdź do profilu</a></section>`;
     return;
   }
   const val = t => { const it = existing && existing.items.find(i => i.t === t); return it ? it.v : null; };
 
   el.innerHTML = `
-    <header>
-      <h1>Przegląd tygodnia</h1>
-      <p class="sub">${fmtDay(mon)} – ${fmtDate(sun)}</p>
+    <a class="back" href="#${back}">${ICON.left}Wróć</a>
+    <header class="stack" style="gap:6px">
+      <h1>Ulubione rzeczy</h1>
+      <p class="muted">Tydzień ${fmtDay(mon)} – ${fmtDay(sun)}</p>
     </header>
+    <p class="prose">Przy każdej rzeczy zaznacz, czy w tym tygodniu nadal się zdarza. Nie ma tu dobrych ani złych odpowiedzi, to tylko zapis.</p>
     <form class="card" id="review-form">
-      <p>Które z tych rzeczy ${esc(state.pet.name)} nadal robi w tym tygodniu? Zaznacz tylko to, co faktycznie widać.</p>
       <div>
       ${loves.map((t, i) => `
         <fieldset class="love">
           <legend>${esc(t)}</legend>
           <div class="seg">
-            <label><input type="radio" name="l${i}" value="tak" ${val(t) === true ? 'checked' : ''}><span>Tak</span></label>
-            <label><input type="radio" name="l${i}" value="nie" ${val(t) === false ? 'checked' : ''}><span>Nie</span></label>
+            <label><input class="yes" type="radio" name="l${i}" value="tak" ${val(t) === true ? 'checked' : ''}><span>Tak, nadal</span></label>
+            <label><input class="no" type="radio" name="l${i}" value="nie" ${val(t) === false ? 'checked' : ''}><span>Ostatnio nie</span></label>
           </div>
         </fieldset>`).join('')}
       </div>
-      <button class="btn primary" type="submit">Zapisz przegląd</button>
-      <a class="btn ghost" href="#bilans">Anuluj</a>
+      <button class="btn primary wide" type="submit">Zapisz</button>
     </form>`;
 
   $('#review-form', el).addEventListener('submit', e => {
@@ -501,68 +825,149 @@ function renderTydzien() {
         return { t, v: c ? c.value === 'tak' : null };
       }),
     };
-    if (save()) go('bilans');
+    if (save()) go(back);
   });
 }
+
+/* ---------- Więcej ---------- */
 
 function renderWiecej() {
   const el = $('#view-wiecej');
   const last = state.lastExport ? fmtDate(new Date(state.lastExport)) : null;
   el.innerHTML = `
-    <header><h1>Więcej</h1></header>
+    <header class="stack" style="gap:6px">
+      <h1>Więcej</h1>
+      <p class="lead">Profil, przypomnienie, kopia notatek i pomoc.</p>
+    </header>
 
-    <section class="card">
-      <h2 class="h3">Profil</h2>
+    <section class="card" id="profil">
+      <div class="section-title">${ICON.paw}<h2>Profil</h2></div>
       ${profileFormHTML(state.pet, 'Zapisz zmiany')}
     </section>
 
-    <section class="card">
-      <h2 class="h3">Przypomnienie wieczorne</h2>
-      <p>Plik .ics doda do kalendarza w telefonie codzienne wydarzenie z powiadomieniem. Sama aplikacja nie wysyła powiadomień.</p>
-      <label class="field"><span>Godzina</span><input type="time" id="rem-time" value="${esc(state.reminder)}"></label>
-      <button type="button" class="btn primary" id="ics-btn">Pobierz przypomnienie (.ics)</button>
-      <p class="hint">iPhone: otwórz pobrany plik i wybierz „Dodaj wszystko”. Android: otwórz plik aplikacją kalendarza. Jeśli telefon jej nie proponuje, zaimportuj plik w Kalendarzu Google na komputerze (Ustawienia → Importuj i eksportuj).</p>
+    <section class="card" id="przypomnienie">
+      <div class="section-title">${ICON.bell}<h2>Wieczorne przypomnienie</h2></div>
+      <p>Aplikacja sama nie wysyła powiadomień. Może za to dodać do kalendarza w telefonie codzienne wydarzenie, które przypomni o wpisie.</p>
+      <label class="field"><span class="label">O której godzinie?</span><input type="time" id="rem-time" value="${esc(state.reminder)}"></label>
+      <button type="button" class="btn primary" data-action="ics">${ICON.calendar}Dodaj przypomnienie do kalendarza</button>
+      <div class="soft">${reminderHelp()}</div>
+      <p class="hint">Prostszy sposób: ustaw w telefonie zwykły codzienny alarm o tej godzinie.</p>
     </section>
 
-    <section class="card">
-      <h2 class="h3">Dla weterynarza</h2>
-      <p>Ostatnie 30 dni na jednej stronie, do wydruku albo zapisania jako PDF.</p>
-      <a class="btn" href="#druk">Otwórz stronę do wydruku</a>
+    <section class="card" id="ekran">
+      <div class="section-title">${ICON.phone}<h2>Ikona na ekranie telefonu</h2></div>
+      <p>Z ikoną na ekranie aplikację otwiera się jednym stuknięciem, jak każdą inną. Działa też bez internetu.</p>
+      ${installHelp()}
     </section>
 
-    <section class="card">
-      <h2 class="h3">Kopia zapasowa</h2>
-      <p>Dane są zapisane tylko w tej przeglądarce. Wyczyszczenie danych przeglądarki albo zmiana telefonu je usunie. Kopię w pliku możesz wczytać na innym urządzeniu.</p>
+    <section class="card" id="weterynarz">
+      <div class="section-title">${ICON.doc}<h2>Dla weterynarza</h2></div>
+      <p>Jedna strona z ostatnimi 30 dniami. Do wydruku, do zapisania jako PDF albo do pokazania na telefonie.</p>
+      <a class="btn" href="#druk">Przygotuj stronę</a>
+    </section>
+
+    <section class="card" id="kopia">
+      <div class="section-title">${ICON.download}<h2>Kopia notatek</h2></div>
+      <p>Notatki są zapisane tylko w tej przeglądarce. Przy zmianie telefonu albo wyczyszczeniu danych przeglądarki znikną. Kopia to jeden plik, który możesz wysłać sobie mailem albo zapisać na Dysku.</p>
       <p class="hint">${last ? `Ostatnia kopia: ${last}.` : 'Nie zapisano jeszcze żadnej kopii.'}</p>
-      <div class="btn-row">
-        <button type="button" class="btn" id="export-btn">Zapisz kopię (.json)</button>
-        <label class="btn">Wczytaj kopię<input type="file" accept=".json,application/json" hidden data-import></label>
+      <div class="row">
+        <button type="button" class="btn" data-action="export">${ICON.download}Zapisz kopię</button>
+        <label class="btn">${ICON.upload}Wczytaj kopię<input type="file" accept=".json,application/json" hidden data-import></label>
       </div>
     </section>
 
-    <section class="card">
+    <a class="btn wide" href="#pomoc">${ICON.help}Pytania i pomoc</a>
+
+    <section class="soft" id="o-aplikacji">
       <h2 class="h3">O aplikacji</h2>
       <p>${DISCLAIMER} Aplikacja nie ocenia, czy „już czas”, i nie ma progów ani punktów. Pokazuje tylko to, co zapiszesz.</p>
-      <p class="muted small">Bez kont, serwera i analityki. Działa offline.</p>
-      <button type="button" class="btn danger" id="wipe-btn">Usuń wszystkie dane</button>
+      <p class="hint">Bez kont, serwera i analityki. Działa bez internetu.</p>
+      <button type="button" class="btn danger" data-action="wipe">Usuń wszystkie notatki z telefonu</button>
     </section>`;
 
-  bindProfileForm(el, form => {
-    $('.saved', form).textContent = 'Zapisano.';
-  });
+  bindProfileForm(el, form => { $('.saved', form).textContent = 'Zapisane.'; });
   $('#rem-time', el).addEventListener('change', e => {
     if (/^\d{2}:\d{2}$/.test(e.target.value)) { state.reminder = e.target.value; save(); }
   });
-  $('#ics-btn', el).addEventListener('click', downloadICS);
-  $('#export-btn', el).addEventListener('click', exportJSON);
-  $('#wipe-btn', el).addEventListener('click', () => {
-    if (!confirm('Usunąć wszystkie dane z tego urządzenia? Tego nie da się cofnąć. Jeśli chcesz je zachować, najpierw zapisz kopię.')) return;
-    localStorage.removeItem(STORE_KEY);
-    state = blank();
-    calMonth = null;
-    go('dzis');
-  });
 }
+
+/* ---------- Pomoc ---------- */
+
+function renderPomoc() {
+  const el = $('#view-pomoc');
+  const species = state.pet ? state.pet.species : 'pies';
+  el.innerHTML = `
+    ${state.pet ? '' : `<a class="back" href="#witaj">${ICON.left}Wróć</a>`}
+    <div class="art-small">${species === 'kot' ? ART.cat : ART.dog}</div>
+    <header class="stack" style="gap:6px">
+      <h1>Pomoc</h1>
+      <p class="lead">Odpowiedzi na pytania, które mogą się pojawić. Stuknij pytanie, żeby je rozwinąć.</p>
+    </header>
+
+    <div class="faq">
+      <details id="po-co"><summary>Po co zapisywać dni?</summary><div class="answer prose">
+        <p>Kiedy zwierzę jest stare albo chore, dni zlewają się ze sobą. Pamięć podsuwa ostatni trudny wieczór albo jeden dobry poranek i cały obraz się zaciera.</p>
+        <p>Krótki wpis co wieczór sprawia, że po kilku tygodniach widać, jak było naprawdę. To pomaga w rozmowie z weterynarzem i z bliskimi.</p>
+      </div></details>
+
+      <details id="ocena"><summary>Jak ocenić dzień?</summary><div class="answer prose">${HOW_TO_RATE}</div></details>
+
+      <details id="slowo"><summary>Co wpisać jako jedno słowo?</summary><div class="answer prose">
+        <p>Coś, co zostało w pamięci z tego dnia: apetyt, spacer, wymioty, kaszel, spokój, schody.</p>
+        <p>Słowo nie jest obowiązkowe. Ostatnio użyte słowa pojawiają się pod polem, żeby nie trzeba było pisać ich od nowa.</p>
+      </div></details>
+
+      <details id="zapomnienie"><summary>Co, jeśli zapomnę o wpisie?</summary><div class="answer prose">
+        <p>Nic się nie stało. Otwórz Kalendarz i stuknij ten dzień. Można uzupełnić każdy miniony dzień.</p>
+        <p>Jeśli brakuje wpisu z wczoraj, ekran Dziś sam o tym przypomni.</p>
+      </div></details>
+
+      <details id="zmiana"><summary>Czy mogę zmienić albo usunąć wpis?</summary><div class="answer prose">
+        <p>Tak, w każdej chwili. Stuknij dzień w kalendarzu albo na pasku ostatnich 7 dni i wybierz inną pogodę dnia. Przycisk „Usuń wpis” kasuje go całkiem.</p>
+      </div></details>
+
+      <details id="tydzien-pomoc"><summary>Co to jest przegląd ulubionych rzeczy?</summary><div class="answer prose">
+        <p>Raz w tygodniu zaznaczasz, które z pięciu ulubionych rzeczy nadal się zdarzają. To pomaga zauważyć zmiany, które łatwo przeoczyć z dnia na dzień.</p>
+        <p>Ulubione rzeczy możesz zmienić w zakładce Więcej, w profilu.</p>
+      </div></details>
+
+      <details id="weterynarz-pomoc"><summary>Jak pokazać notatki weterynarzowi?</summary><div class="answer prose">
+        <p>W zakładce Podsumowanie stuknij „Przygotuj stronę”. To jedna strona z ostatnimi 30 dniami.</p>
+        <p>Możesz pokazać ją na telefonie w gabinecie, wydrukować albo zapisać jako PDF i wysłać mailem. W telefonie wybierz „Drukuj”, a potem „Zapisz jako PDF” albo udostępnij podgląd.</p>
+      </div></details>
+
+      <details id="gdzie"><summary>Gdzie są moje notatki i kto je widzi?</summary><div class="answer prose">
+        <p>Tylko w tym telefonie, w tej przeglądarce. Nie ma konta, serwera ani wysyłania danych. Nikt inny ich nie widzi.</p>
+      </div></details>
+
+      <details id="telefon"><summary>Co, jeśli zmienię telefon albo wyczyszczę przeglądarkę?</summary><div class="answer prose">
+        <p>Wtedy notatki znikną, chyba że masz kopię. W zakładce Więcej stuknij „Zapisz kopię”. Plik możesz wysłać sobie mailem albo zapisać na Dysku.</p>
+        <p>Na nowym telefonie otwórz aplikację i wybierz „Wczytaj kopię”.</p>
+      </div></details>
+
+      <details id="ekran-pomoc"><summary>Jak dodać aplikację do ekranu telefonu?</summary><div class="answer">${installHelp()}</div></details>
+
+      <details id="przypomnienie-pomoc"><summary>Jak ustawić wieczorne przypomnienie?</summary><div class="answer">
+        <p>W zakładce Więcej wybierz godzinę i stuknij „Dodaj przypomnienie do kalendarza”.</p>
+        ${reminderHelp()}
+        <p class="hint">Prostszy sposób: zwykły codzienny alarm w telefonie.</p>
+      </div></details>
+
+      <details id="czas"><summary>Czy aplikacja powie mi, kiedy nadejdzie czas?</summary><div class="answer prose">
+        <p>Nie. Celowo nie ma tu punktów ani progów.</p>
+        <p>Decyzje o leczeniu i o pożegnaniu podejmuje się razem z weterynarzem, z całą wiedzą o zwierzęciu, której żadna aplikacja nie ma. Te notatki mają tylko pomóc zobaczyć ostatnie tygodnie wyraźniej.</p>
+      </div></details>
+
+      <details id="trudno"><summary>Kiedy jest bardzo ciężko</summary><div class="answer prose">
+        <p>To zrozumiałe. Opieka nad chorym zwierzęciem jest wyczerpująca, a smutek przychodzi na długo przed pożegnaniem.</p>
+        <p>Nie musisz robić wszystkiego idealnie. Jeden wpis wieczorem wystarczy, a pominięty dzień niczego nie psuje. Pamiętaj też o sobie.</p>
+      </div></details>
+    </div>
+
+    <p class="footnote">${DISCLAIMER}</p>`;
+}
+
+/* ---------- Strona dla weterynarza ---------- */
 
 function renderDruk() {
   const el = $('#view-druk');
@@ -571,37 +976,38 @@ function renderDruk() {
   const c30 = countKeys(k30, start), c14 = countKeys(k14, start);
   const firstKey = k30[0];
   const weeks = Object.keys(state.reviews).sort().filter(w => keyOf(addDays(parseKey(w), 6)) >= firstKey);
-  const species = state.pet.species === 'kot' ? 'kot' : 'pies';
+  const pet = state.pet;
 
-  const sumRow = (label, c) => `<tr><th scope="row">${label}</th>
-    ${RATINGS.map(r => `<td class="num">${c[r.id]}</td>`).join('')}<td class="num">${c.none}</td></tr>`;
-
+  const sumRow = (label, c) => `<tr><th scope="row">${label}</th>${RATINGS.map(r => `<td class="num">${c[r.id]}</td>`).join('')}<td class="num">${c.none}</td></tr>`;
   const dayRow = k => {
     const d = parseKey(k), e = state.days[k];
     const pre = !e && k < start;
     return `<tr${pre ? ' class="pre"' : ''}><td>${fmtNum(d)} <span class="wk">${WD_SHORT[d.getDay()].toLowerCase()}</span></td>
-      <td class="o">${e ? `<span class="sw sw-${e.r}">${R[e.r].sym}</span>${R[e.r].label.toLowerCase()}` : pre ? '' : '–'}</td>
+      <td class="o">${e ? W[e.r] + R[e.r].label.toLowerCase() : pre ? '' : '–'}</td>
       <td>${e && e.note ? esc(e.note) : ''}</td></tr>`;
   };
-  const dayTable = keys => `<table class="dl"><thead><tr><th>Data</th><th>Ocena</th><th>Notatka</th></tr></thead>
-    <tbody>${keys.map(dayRow).join('')}</tbody></table>`;
+  const dayTable = keys => `<table class="dl"><thead><tr><th>Data</th><th>Dzień</th><th>Słowo</th></tr></thead><tbody>${keys.map(dayRow).join('')}</tbody></table>`;
 
   el.innerHTML = `
     <div class="print-actions no-print">
-      <a class="btn ghost" href="#wiecej">Wróć</a>
-      <button type="button" class="btn primary" id="print-btn">Drukuj lub zapisz PDF</button>
+      <a class="btn" href="#${previousView && previousView !== 'druk' ? previousView : 'podsumowanie'}">${ICON.left}Wróć</a>
+      <button type="button" class="btn primary" data-action="print">${ICON.printer}Drukuj lub PDF</button>
     </div>
-    <article class="sheet">
-      <header>
-        <h1>${esc(state.pet.name)}: ostatnie 30 dni</h1>
-        <p class="meta">${cap(species)} · ${fmtRange(k30)} · sporządzono ${fmtDate(t)}</p>
-      </header>
-      <p class="note">Oceny wpisuje opiekun raz dziennie: dobry, taki sobie albo zły dzień. ${DISCLAIMER}</p>
-      ${start > firstKey ? `<p>Zapiski prowadzone od ${fmtDate(parseKey(start))}.</p>` : ''}
+    <p class="hint no-print">Tak wygląda strona dla weterynarza. W telefonie po stuknięciu „Drukuj lub PDF” wybierz „Zapisz jako PDF” albo udostępnij podgląd.</p>
+    <article class="sheet-page">
+      <div class="head">
+        ${pet.photo ? `<img src="${pet.photo}" alt="">` : ''}
+        <div>
+          <h1>${esc(pet.name)}: ostatnie 30 dni</h1>
+          <p class="meta">${pet.species === 'kot' ? 'Kot' : 'Pies'} · ${fmtRange(k30)} · sporządzono ${fmtDate(t)}</p>
+        </div>
+      </div>
+      <p class="note">Każdego wieczoru opiekun zapisuje, czy dzień był dobry, taki sobie czy zły, czasem z jednym słowem. ${DISCLAIMER}</p>
+      ${start > firstKey ? `<p>Notatki prowadzone od ${fmtDate(parseKey(start))}.</p>` : ''}
 
       <h2>Podsumowanie</h2>
       <table>
-        <thead><tr><th>Okres</th>${RATINGS.map(r => `<th class="num">${r.plural}</th>`).join('')}<th class="num">Bez oceny</th></tr></thead>
+        <thead><tr><th>Okres</th>${RATINGS.map(r => `<th class="num">${cap(r.many)}</th>`).join('')}<th class="num">Bez wpisu</th></tr></thead>
         <tbody>${sumRow('Ostatnie 14 dni', c14)}${sumRow('Ostatnie 30 dni', c30)}</tbody>
       </table>
 
@@ -610,25 +1016,26 @@ function renderDruk() {
 
       <h2>Ulubione rzeczy: czy nadal się zdarzają</h2>
       ${weeks.length ? reviewTable(weeks) + '<p class="wk">Kolumny to tygodnie, podpisane datą poniedziałku. „–” oznacza brak odpowiedzi.</p>'
-        : `<p>Ulubione rzeczy: ${state.pet.loves.map(esc).join(', ') || 'nie wpisano'}. W tym okresie nie zrobiono przeglądu tygodniowego.</p>`}
+        : `<p>Ulubione rzeczy: ${pet.loves.map(esc).join(', ') || 'nie wpisano'}. W tym okresie nie zrobiono przeglądu tygodniowego.</p>`}
 
       <h2>Pytania i uwagi do wizyty</h2>
       <div class="lines"><div></div><div></div><div></div><div></div></div>
     </article>`;
-  $('#print-btn', el).addEventListener('click', () => window.print());
 }
 
 const RENDER = {
-  setup: renderSetup,
+  witaj: renderWitaj,
+  start: renderStart,
   dzis: renderDzis,
   kalendarz: renderKalendarz,
-  bilans: renderBilans,
+  podsumowanie: renderPodsumowanie,
   tydzien: renderTydzien,
   wiecej: renderWiecej,
+  pomoc: renderPomoc,
   druk: renderDruk,
 };
 
-/* ---------- Pliki: .ics, eksport, import ---------- */
+/* ---------- Pliki: przypomnienie .ics, kopia, wczytanie ---------- */
 
 function download(text, filename, type) {
   const blob = new Blob([text], { type });
@@ -660,12 +1067,15 @@ function icsFold(line) {
 }
 
 function downloadICS() {
+  const input = $('#rem-time');
+  if (input && /^\d{2}:\d{2}$/.test(input.value)) { state.reminder = input.value; }
   const [hh, mm] = state.reminder.split(':');
   const t = today();
   const dtStart = `${t.getFullYear()}${pad(t.getMonth() + 1)}${pad(t.getDate())}T${hh}${mm}00`;
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const url = location.href.split('#')[0];
-  const title = `Ocena dnia: ${state.pet.name}`;
+  const web = url.startsWith('http');
+  const title = `Wpis dnia: ${state.pet.name}`;
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -679,8 +1089,8 @@ function downloadICS() {
     'DURATION:PT5M',
     'RRULE:FREQ=DAILY',
     `SUMMARY:${icsText(title)}`,
-    `DESCRIPTION:${icsText('Dobry, taki sobie czy zły? Jedno stuknięcie w aplikacji Dobre dni, złe dni.' + (url.startsWith('http') ? '\n' + url : ''))}`,
-    ...(url.startsWith('http') ? [`URL:${url}`] : []),
+    `DESCRIPTION:${icsText('Jak minął dzień? Jedno stuknięcie w aplikacji Dobre dni, złe dni.' + (web ? '\n' + url : ''))}`,
+    ...(web ? [`URL:${url}`] : []),
     'TRANSP:TRANSPARENT',
     'BEGIN:VALARM',
     'ACTION:DISPLAY',
@@ -690,15 +1100,34 @@ function downloadICS() {
     'END:VEVENT',
     'END:VCALENDAR',
   ];
-  download(lines.map(icsFold).join('\r\n') + '\r\n', 'przypomnienie-ocena-dnia.ics', 'text/calendar;charset=utf-8');
+  download(lines.map(icsFold).join('\r\n') + '\r\n', 'przypomnienie-dobre-dni.ics', 'text/calendar;charset=utf-8');
+  state.ui.reminderAdded = true;
+  save();
 }
 
-function exportJSON() {
-  state.lastExport = new Date().toISOString();
-  save();
-  const data = { ...state, app: 'dobre-dni-zle-dni' };
-  download(JSON.stringify(data, null, 2), `dobre-dni-${slug(state.pet ? state.pet.name : '')}-${keyOf(today())}.json`, 'application/json');
-  if (currentView === 'wiecej') renderWiecej();
+async function exportJSON() {
+  const text = JSON.stringify({ ...state, app: 'dobre-dni-zle-dni', exportedAt: new Date().toISOString() }, null, 2);
+  const name = `dobre-dni-${slug(state.pet ? state.pet.name : '')}-${keyOf(today())}.json`;
+  const done = () => {
+    state.lastExport = new Date().toISOString();
+    state.ui.backupNudgeAt = state.lastExport;
+    save();
+    rerender();
+  };
+  if (IS_MOBILE && navigator.canShare) {
+    const file = new File([text], name, { type: 'application/json' });
+    if (navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'Kopia notatek: ' + (state.pet ? state.pet.name : '') });
+        done();
+      } catch (e) {
+        if (e && e.name !== 'AbortError') { download(text, name, 'application/json'); done(); }
+      }
+      return;
+    }
+  }
+  download(text, name, 'application/json');
+  done();
 }
 
 function importFile(file) {
@@ -709,8 +1138,8 @@ function importFile(file) {
     if (!s || !s.pet) { alert('Ten plik nie wygląda na kopię z aplikacji Dobre dni, złe dni.'); return; }
     const n = Object.keys(s.days).length;
     const msg = state.pet
-      ? `Wczytać kopię (${s.pet.name}, ocen: ${n})? Obecne dane na tym urządzeniu zostaną zastąpione.`
-      : `Wczytać kopię (${s.pet.name}, ocen: ${n})?`;
+      ? `Wczytać kopię (${s.pet.name}, wpisów: ${n})? Obecne notatki w tym telefonie zostaną nią zastąpione.`
+      : `Wczytać kopię (${s.pet.name}, wpisów: ${n})?`;
     if (!confirm(msg)) return;
     state = s;
     calMonth = null;
@@ -720,7 +1149,32 @@ function importFile(file) {
   reader.readAsText(file);
 }
 
-/* ---------- Zdarzenia globalne ---------- */
+async function doInstall() {
+  if (!installPrompt) return;
+  const p = installPrompt;
+  installPrompt = null;
+  p.prompt();
+  try { await p.userChoice; } catch (e) { /* bez znaczenia */ }
+  rerender();
+}
+
+/* ---------- Zdarzenia ---------- */
+
+const ACTIONS = {
+  'hide-first-steps': () => { state.ui.firstStepsHidden = true; save(); rerender(); },
+  'snooze-backup': () => { state.ui.backupNudgeAt = new Date().toISOString(); save(); rerender(); },
+  export: exportJSON,
+  ics: downloadICS,
+  install: doInstall,
+  print: () => window.print(),
+  wipe: () => {
+    if (!confirm('Usunąć wszystkie notatki z tego telefonu? Tego nie da się cofnąć. Jeśli chcesz je zachować, najpierw zapisz kopię.')) return;
+    localStorage.removeItem(STORE_KEY);
+    state = blank();
+    calMonth = null;
+    go('witaj');
+  },
+};
 
 document.addEventListener('click', e => {
   const day = e.target.closest('[data-open-day]');
@@ -729,7 +1183,10 @@ document.addEventListener('click', e => {
   if (cal && !cal.disabled) {
     calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + Number(cal.dataset.cal), 1);
     renderKalendarz();
+    return;
   }
+  const act = e.target.closest('[data-action]');
+  if (act && ACTIONS[act.dataset.action]) ACTIONS[act.dataset.action]();
 });
 
 document.addEventListener('change', e => {
@@ -740,6 +1197,13 @@ document.addEventListener('change', e => {
 });
 
 window.addEventListener('hashchange', route);
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  if (['dzis', 'witaj', 'pomoc'].includes(currentView)) rerender();
+});
+window.addEventListener('appinstalled', () => { installPrompt = null; rerender(); });
 
 // Aplikacja zostawiona otwarta przez noc: po powrocie pokaż nowy dzień.
 let lastDay = keyOf(today());
@@ -756,8 +1220,21 @@ window.addEventListener('storage', e => {
   if (!dialog.open) route();
 });
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+// Na komputerze dewelopera (localhost) bez service workera, żeby zmiany było widać od razu.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && location.hostname !== 'localhost') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 
-route();
+/* ---------- Start ---------- */
+
+(function init() {
+  const main = $('#app');
+  main.insertAdjacentHTML('beforeend', VIEWS.map(v => `<section id="view-${v}" class="view" hidden></section>`).join(''));
+  $('#tabs').innerHTML = [
+    ['dzis', 'Dziś', ICON.home],
+    ['kalendarz', 'Kalendarz', ICON.calendar],
+    ['podsumowanie', 'Podsumowanie', ICON.notebook],
+    ['wiecej', 'Więcej', ICON.more],
+  ].map(([id, label, icon]) => `<a href="#${id}" data-tab="${id}">${icon}<span>${label}</span></a>`).join('');
+  route();
+})();
