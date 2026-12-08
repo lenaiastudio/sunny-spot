@@ -17,6 +17,8 @@ To notatki do rozmowy z weterynarzem, nie diagnoza.
 | `sw.js` | service worker, działanie offline |
 | `manifest.webmanifest` | instalacja jako aplikacja na telefonie |
 | `icons/` | ikony (SVG i PNG) |
+| `img/` | ilustracje z Ideogram (JPG, 1200 px) |
+| `narzedzia/` | skrypt przygotowujący ilustracje (nie jest potrzebny do działania aplikacji) |
 
 Bez zależności, bez kroku budowania. Wystarczy wgrać pliki.
 
@@ -81,14 +83,19 @@ Stąd decyzje:
   Pomoc wprost mówi, że decyzję podejmuje się z weterynarzem.
 - **Bez poczucia winy.** Brak wpisu z wczoraj: „To nic, możesz go dodać teraz”. Każdy wpis można zmienić.
 - **Tekst neutralny płciowo.** Bez form „zapomniałaś/zapomniałeś”. Czas teraźniejszy, przyszły i tryb rozkazujący.
-- **Bez wykrzykników, gamifikacji i infantylnych obrazków.** Rysunki to spokojna kreska: stary pies z siwym pyskiem i stary kot na kocu.
+- **Bez wykrzykników, gamifikacji i infantylnych obrazków.** Ilustracje to spokojna kreska i akwarela: stary pies z siwym pyskiem, stary kot.
+  Opiekun kota nie widzi obrazów z psem.
 - **Duże cele dotyku, duży tekst, tryb ciemny** na wieczorne wpisy.
 - **Wyjaśnienia tam, gdzie są potrzebne:** ekran powitalny „Jak to działa”, „Nie wiesz, co wybrać?” pod oceną,
   karta „Na początek” (ikona na ekranie, przypomnienie) i pełna Pomoc z pytaniami.
 - **iPhone:** przed startem aplikacja prosi o dodanie ikony do ekranu, bo Safari i aplikacja z ekranu mają osobne dane.
 - Dni sprzed rozpoczęcia notatek nie są liczone jako „bez wpisu”.
 
-Ilustracje: obecne rysunki są własne (SVG w `art.js`). Prompty do ewentualnych ilustracji z Ideogram są w `IDEOGRAM.md`.
+Ilustracje w `img/` pochodzą z Ideogram: powitanie, góra Pomocy, przegląd ulubionych rzeczy, wieczorne przypomnienie
+i ramka „Dla weterynarza”. Obraz zależy od tego, czy w profilu jest pies, czy kot (`ILLU` w `app.js`).
+W jasnym motywie papier obrazka ma kolor powierzchni, na której leży, więc rysunek wygląda jak narysowany na stronie.
+W ciemnym motywie jest przygaszoną kartką. Małe rysunki psa i kota w formularzu oraz ikony są własne (SVG w `art.js`).
+Ustawienia, prompty, koszty, przygotowanie plików i prawa do obrazów opisuje `IDEOGRAM.md`.
 
 ## Lokalnie
 

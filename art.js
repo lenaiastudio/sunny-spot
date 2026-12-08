@@ -38,20 +38,16 @@ const CAT = {
 };
 
 const BLANKET = '<path class="blanket" d="M22 160 C90 156 230 156 304 160 L300 172 C220 176 100 176 26 172 Z"/>';
-const BLANKET_WIDE = '<path class="blanket" d="M20 160 C150 155 450 155 582 160 L578 172 C440 177 160 177 24 172 Z"/>';
 
 function artSvg(viewBox, label, inner) {
   const a11y = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true" focusable="false"';
   return `<svg class="art" viewBox="${viewBox}" ${a11y}>${inner}</svg>`;
 }
 
+// Małe rysunki przy wyborze psa albo kota w profilu.
 const ART = {
-  dog: artSvg('0 0 320 190', 'Stary pies odpoczywa na kocu', DOG.wash + BLANKET + DOG.body),
-  cat: artSvg('0 0 320 190', 'Stary kot odpoczywa na kocu', CAT.wash + BLANKET + CAT.body),
   dogPlain: artSvg('0 0 320 190', null, DOG.wash + BLANKET + DOG.body),
   catPlain: artSvg('0 0 320 190', null, CAT.wash + BLANKET + CAT.body),
-  duo: artSvg('0 0 600 190', 'Stary pies i stary kot odpoczywają na wspólnym kocu',
-    DOG.wash + `<g transform="translate(270 0)">${CAT.wash}</g>` + BLANKET_WIDE + DOG.body + `<g transform="translate(270 0)">${CAT.body}</g>`),
 };
 
 /* ---------- Pogoda dnia: słońce, słońce za chmurką, deszcz ---------- */

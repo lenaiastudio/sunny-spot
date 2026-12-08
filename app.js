@@ -540,13 +540,42 @@ function bindProfileForm(root, onDone) {
   });
 }
 
+/* ---------- Ilustracje ---------- */
+
+// Obrazy z Ideogram (opis w IDEOGRAM.md), zależne od zwierzęcia z profilu. Papier każdego obrazu
+// ma kolor powierzchni, na której leży (on): page to tło strony, card to karta, soft to miękka ramka.
+// Tam, gdzie nie ma jeszcze wersji z kotem, opiekun kota nie widzi obrazu zamiast obcego psa.
+const ILLU = {
+  pomoc: {
+    pies: { src: 'img/pomoc-pies.jpg', w: 1200, h: 900, on: 'page', alt: 'Rysunek: dłoń spoczywa na głowie starego psa, który spokojnie przymyka oczy.' },
+    kot: { src: 'img/pomoc-kot.jpg', w: 1200, h: 900, on: 'page', alt: 'Rysunek: stary kot siedzi spokojnie na parapecie obok doniczki.' },
+  },
+  tydzien: {
+    pies: { src: 'img/tydzien-pies.jpg', w: 1200, h: 600, on: 'page', alt: 'Rysunek: stary pies na spokojnym spacerze, obok idzie człowiek.' },
+  },
+  wieczor: {
+    pies: { src: 'img/wieczor-pies.jpg', w: 1200, h: 600, on: 'card', alt: 'Rysunek: filiżanka herbaty i notes, za nimi odpoczywa stary pies.' },
+  },
+  weterynarz: {
+    pies: { src: 'img/weterynarz-pies.jpg', w: 1200, h: 800, on: 'soft', alt: 'Rysunek: rozmowa z weterynarzem nad kartką z notatkami, stary pies leży obok.' },
+  },
+};
+
+function illustration(place) {
+  const it = state.pet && ILLU[place][state.pet.species];
+  if (!it) return '';
+  const cls = ['illu', it.on === 'page' ? 'grain' : '', it.h / it.w > 0.7 ? 'tall' : ''].filter(Boolean).join(' ');
+  return `<figure class="${cls}"><img src="${it.src}" width="${it.w}" height="${it.h}" decoding="async" alt="${it.alt}"></figure>`;
+}
+
 /* ---------- Ekran powitalny ---------- */
 
 function renderWitaj() {
   const el = $('#view-witaj');
   const iosBrowser = IS_IOS && !isStandalone();
   el.innerHTML = `
-    <div class="hero">${ART.duo}</div>
+    <figure class="illu grain"><img src="img/powitanie.jpg" width="1200" height="600" decoding="async"
+      alt="Rysunek: stary pies z siwym pyskiem leży na kocu, obok śpi zwinięty kot."></figure>
     <header class="stack" style="gap:10px">
       <h1 style="font-size:2.3rem">Dobre dni, złe dni</h1>
       <p class="lead"><em>${DISCLAIMER}</em></p>
@@ -773,6 +802,7 @@ function renderPodsumowanie() {
       ${state.pet.loves.length ? `<a class="btn ${doneNow ? '' : 'primary'}" href="#tydzien">${doneNow ? 'Zmień przegląd tego tygodnia' : 'Zrób przegląd tego tygodnia'}</a>` : ''}
     </section>
     <section class="soft">
+      ${illustration('weterynarz')}
       <div class="section-title">${ICON.doc}<h2 class="h3">Dla weterynarza</h2></div>
       <p>Jedna strona z ostatnimi 30 dniami. Do wydruku, do zapisania jako PDF albo do pokazania na telefonie.</p>
       <a class="btn primary" href="#druk">Przygotuj stronę</a>
@@ -797,6 +827,7 @@ function renderTydzien() {
 
   el.innerHTML = `
     <a class="back" href="#${back}">${ICON.left}Wróć</a>
+    ${illustration('tydzien')}
     <header class="stack" style="gap:6px">
       <h1>Ulubione rzeczy</h1>
       <p class="muted">Tydzień ${fmtDay(mon)} – ${fmtDay(sun)}</p>
@@ -846,6 +877,7 @@ function renderWiecej() {
     </section>
 
     <section class="card" id="przypomnienie">
+      ${illustration('wieczor')}
       <div class="section-title">${ICON.bell}<h2>Wieczorne przypomnienie</h2></div>
       <p>Aplikacja sama nie wysyła powiadomień. Może za to dodać do kalendarza w telefonie codzienne wydarzenie, które przypomni o wpisie.</p>
       <label class="field"><span class="label">O której godzinie?</span><input type="time" id="rem-time" value="${esc(state.reminder)}"></label>
@@ -895,10 +927,9 @@ function renderWiecej() {
 
 function renderPomoc() {
   const el = $('#view-pomoc');
-  const species = state.pet ? state.pet.species : 'pies';
   el.innerHTML = `
     ${state.pet ? '' : `<a class="back" href="#witaj">${ICON.left}Wróć</a>`}
-    <div class="art-small">${species === 'kot' ? ART.cat : ART.dog}</div>
+    ${illustration('pomoc')}
     <header class="stack" style="gap:6px">
       <h1>Pomoc</h1>
       <p class="lead">Odpowiedzi na pytania, które mogą się pojawić. Stuknij pytanie, żeby je rozwinąć.</p>

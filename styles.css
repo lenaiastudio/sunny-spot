@@ -222,8 +222,35 @@ hr.rule { border: 0; height: 1px; background: var(--line); margin: 4px 0; width:
 .art .muzzle { fill: var(--muzzle); }
 .art .line path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .art .dot { fill: var(--ink); }
-.hero { margin: 0 -8px -6px; }
-.art-small { width: 72%; margin: 0 auto; }
+/* Ilustracje z Ideogram. Papier obrazka ma kolor powierzchni, na której leży: tła strony (#FBF4EA),
+   karty (#FFFCF7) albo miękkiej ramki (#F6EBDD). Brzegi są wygaszone, a na tle strony leży też
+   ziarno papieru (.grain), więc w jasnym motywie rysunek wygląda jak narysowany na stronie. */
+.illu {
+  position: relative;
+  margin: -6px -8px -4px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent), linear-gradient(transparent, #000 8%, #000 92%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent), linear-gradient(transparent, #000 8%, #000 92%, transparent);
+  mask-composite: intersect;
+}
+.illu img { display: block; width: 100%; height: auto; }
+.illu.grain::after { content: ""; position: absolute; inset: 0; background-image: var(--grain); pointer-events: none; }
+/* Obrazy 4:3 na szerokim ekranie nie rosną ponad miarę. */
+.illu.tall { width: 100%; max-width: 30rem; margin-left: auto; margin-right: auto; }
+@media (prefers-color-scheme: dark) {
+  /* W ciemnym motywie: kartka papieru, lekko przygaszona, żeby nie raziła wieczorem. */
+  .illu {
+    margin: 0 0 4px;
+    -webkit-mask-image: none;
+    mask-image: none;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+  }
+  .card .illu, .soft .illu { border-radius: 14px; box-shadow: none; }
+  .illu img { filter: brightness(.86); }
+  .illu.grain::after { display: none; }
+}
 
 /* ---------- Ikony ---------- */
 

@@ -13,6 +13,12 @@ const ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
+  './img/powitanie.jpg',
+  './img/pomoc-pies.jpg',
+  './img/pomoc-kot.jpg',
+  './img/tydzien-pies.jpg',
+  './img/wieczor-pies.jpg',
+  './img/weterynarz-pies.jpg',
 ];
 
 self.addEventListener('install', e => {
