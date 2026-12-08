@@ -4,7 +4,7 @@
    Inne aplikacje z tego samego adresu (np. inne projekty na github.io) mają wspólną pamięć podręczną,
    dlatego usuwamy tylko własne, stare kopie z przedrostkiem PREFIX. */
 const PREFIX = 'dobre-dni-';
-const CACHE = PREFIX + 'v3';
+const CACHE = PREFIX + 'v4';
 const ASSETS = [
   './',
   './index.html',
@@ -20,8 +20,11 @@ const ASSETS = [
   './img/pomoc-pies.jpg',
   './img/pomoc-kot.jpg',
   './img/tydzien-pies.jpg',
+  './img/tydzien-kot.jpg',
   './img/wieczor-pies.jpg',
+  './img/wieczor-kot.jpg',
   './img/weterynarz-pies.jpg',
+  './img/weterynarz-kot.jpg',
 ];
 
 self.addEventListener('install', e => {

@@ -544,20 +544,23 @@ function bindProfileForm(root, onDone) {
 
 // Obrazy z Ideogram (opis w IDEOGRAM.md), zależne od zwierzęcia z profilu. Papier każdego obrazu
 // ma kolor powierzchni, na której leży (on): page to tło strony, card to karta, soft to miękka ramka.
-// Tam, gdzie nie ma jeszcze wersji z kotem, opiekun kota nie widzi obrazu zamiast obcego psa.
+// Każde miejsce ma wersję z psem i z kotem. Gdyby którejś brakowało, nie ma obrazu zamiast obcego zwierzęcia.
 const ILLU = {
   pomoc: {
-    pies: { src: 'img/pomoc-pies.jpg', w: 1200, h: 900, on: 'page', alt: 'Rysunek: dłoń spoczywa na głowie starego psa, który spokojnie przymyka oczy.' },
-    kot: { src: 'img/pomoc-kot.jpg', w: 1200, h: 900, on: 'page', alt: 'Rysunek: stary kot siedzi spokojnie na parapecie obok doniczki.' },
+    pies: { src: 'img/pomoc-pies.jpg', w: 1200, h: 900, on: 'page', alt: 'Rysunek: dłoń spoczywa na głowie starego psa, który z zadowoleniem przymyka oczy.' },
+    kot: { src: 'img/pomoc-kot.jpg', w: 1200, h: 900, on: 'page', alt: 'Rysunek: rudy kot siedzi spokojnie na parapecie obok doniczki.' },
   },
   tydzien: {
     pies: { src: 'img/tydzien-pies.jpg', w: 1200, h: 600, on: 'page', alt: 'Rysunek: stary pies na spokojnym spacerze, obok idzie człowiek.' },
+    kot: { src: 'img/tydzien-kot.jpg', w: 1200, h: 600, on: 'page', alt: 'Rysunek: rudy kot z zadowoloną miną wygrzewa się w plamie słońca obok kłębka włóczki.' },
   },
   wieczor: {
     pies: { src: 'img/wieczor-pies.jpg', w: 1200, h: 600, on: 'card', alt: 'Rysunek: filiżanka herbaty i notes, za nimi odpoczywa stary pies.' },
+    kot: { src: 'img/wieczor-kot.jpg', w: 1200, h: 600, on: 'card', alt: 'Rysunek: filiżanka herbaty i notes, obok na poduszce odpoczywa rudy kot.' },
   },
   weterynarz: {
-    pies: { src: 'img/weterynarz-pies.jpg', w: 1200, h: 800, on: 'soft', alt: 'Rysunek: rozmowa z weterynarzem nad kartką z notatkami, stary pies leży obok.' },
+    pies: { src: 'img/weterynarz-pies.jpg', w: 1200, h: 800, on: 'soft', alt: 'Rysunek: rozmowa z weterynarzem nad kartką z notatkami, stary pies z pogodną miną leży obok.' },
+    kot: { src: 'img/weterynarz-kot.jpg', w: 1200, h: 800, on: 'soft', alt: 'Rysunek: rozmowa z weterynarzem nad kartką z notatkami, rudy kot siedzi spokojnie na kolanach.' },
   },
 };
 
