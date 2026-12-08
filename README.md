@@ -31,8 +31,10 @@ Bez zależności, bez kroku budowania. Wystarczy wgrać pliki.
 
 Wszystkie ścieżki są względne, więc aplikacja działa także w podkatalogu.
 
-**Aktualizacje:** po zmianie plików zwiększ numer w `sw.js` (`const CACHE = 'dobre-dni-v2'`).
+**Aktualizacje:** po zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v3'`).
 Telefony, które mają aplikację, pobiorą nową wersję przy kolejnym otwarciu, a pokażą ją po następnym.
+Service worker usuwa tylko własne stare kopie (przedrostek `dobre-dni-`), bo inne aplikacje z tego samego
+adresu `github.io` korzystają ze wspólnej pamięci podręcznej.
 
 ## Instalacja na telefonie
 

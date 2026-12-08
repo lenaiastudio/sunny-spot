@@ -1,7 +1,10 @@
 /* Service worker: aplikacja działa offline.
    Strategia: najpierw kopia z pamięci podręcznej, w tle pobranie nowej wersji.
-   Po wdrożeniu zmian zwiększ numer w CACHE, żeby od razu usunąć stare pliki. */
-const CACHE = 'dobre-dni-v2';
+   Po wdrożeniu zmian zwiększ numer w CACHE, żeby od razu usunąć stare pliki.
+   Inne aplikacje z tego samego adresu (np. inne projekty na github.io) mają wspólną pamięć podręczną,
+   dlatego usuwamy tylko własne, stare kopie z przedrostkiem PREFIX. */
+const PREFIX = 'dobre-dni-';
+const CACHE = PREFIX + 'v3';
 const ASSETS = [
   './',
   './index.html',
@@ -28,7 +31,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
