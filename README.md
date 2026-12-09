@@ -38,8 +38,10 @@ Wszystkie ścieżki są względne, więc aplikacja działa także w podkatalogu.
 
 ### Aktualizacje
 
-Po każdej zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v3'`).
+Po każdej zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v4'`).
 Telefony, które mają aplikację, pobiorą nową wersję przy kolejnym otwarciu, a pokażą ją po następnym.
+Nowa wersja pobiera pliki prosto z serwera (`cache: 'reload'`), z pominięciem pamięci HTTP przeglądarki,
+bo GitHub Pages pozwala trzymać pliki 10 minut.
 Service worker usuwa wyłącznie własne stare kopie (przedrostek `sunny-spot-`), bo inne aplikacje spod adresu
 `lenaiastudio.github.io` korzystają ze wspólnej pamięci podręcznej. Kopie ze starej nazwy (`dobre-dni-`) zostają,
 żeby dawna ikona na telefonie dalej się otwierała.

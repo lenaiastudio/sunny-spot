@@ -6,7 +6,7 @@
    Kopie z czasów pierwszej nazwy (przedrostek dobre-dni-) zostają celowo: dawna ikona na telefonie
    dalej się z nich otwiera, więc da się w niej zapisać kopię notatek i przenieść ją tutaj. */
 const PREFIX = 'sunny-spot-';
-const CACHE = PREFIX + 'v3';
+const CACHE = PREFIX + 'v4';
 const ASSETS = [
   './',
   './index.html',
@@ -29,8 +29,12 @@ const ASSETS = [
   './img/weterynarz-kot.jpg',
 ];
 
+// cache: 'reload' pobiera pliki prosto z serwera, z pominięciem pamięci HTTP przeglądarki.
+// GitHub Pages pozwala trzymać pliki 10 minut, więc bez tego nowa wersja mogła zapisać stare pliki.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
