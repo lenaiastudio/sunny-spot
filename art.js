@@ -1,4 +1,4 @@
-/* Dobre dni, złe dni — rysunki i ikony (SVG). Kolory pochodzą z CSS, więc działają w jasnym i ciemnym motywie. */
+/* Sunny Spot — rysunki i ikony (SVG). Kolory pochodzą z CSS, więc działają w jasnym i ciemnym motywie. */
 'use strict';
 
 /* ---------- Rysunki: stary pies i stary kot na kocu ---------- */

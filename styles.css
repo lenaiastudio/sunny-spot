@@ -1,4 +1,4 @@
-/* Dobre dni, złe dni — wygląd.
+/* Sunny Spot — wygląd.
    POMYSŁ  dziennik opieki, jak porządny zeszyt z kartą pacjenta. Spokojnie i poważnie, ale ciepło.
    KSZTAŁT proste kąty (promień 2–3 px) i cienkie linie zamiast cieni. Przyciski oceny, dni tygodnia
            i liczby są spięte w jedną ramkę, jak rubryki w formularzu. Kalendarz to siatka z linii.
@@ -218,7 +218,7 @@ hr.rule { border: 0; height: 1px; background: var(--frame); margin: 4px 0; width
 .top { display: flex; align-items: center; gap: 16px; }
 .top .titles { flex: 1; min-width: 0; }
 .top h1 { font-size: 2rem; overflow-wrap: anywhere; }
-.top .date { font: 650 0.78rem/1.3 var(--sans); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.top .date, .kicker { font: 650 0.78rem/1.3 var(--sans); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
 /* Zdjęcie jak odbitka w karcie: prostokąt z jasnym marginesem i cienką ramką. */
 .avatar {
   width: 68px; height: 68px; flex: none;

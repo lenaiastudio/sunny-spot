@@ -1,10 +1,15 @@
-# Dobre dni, złe dni
+# Sunny Spot
 
-Kalendarz dla opiekuna starego lub nieuleczalnie chorego psa albo kota.
+Dziennik dobrych i złych dni dla opiekuna starego lub nieuleczalnie chorego psa albo kota.
 Co wieczór jedna ocena dnia. Po miesiącu opiekun ma fakty zamiast wrażeń
 na rozmowę z weterynarzem i rodziną.
 
 To notatki do rozmowy z weterynarzem, nie diagnoza.
+
+Aplikacja: https://lenaiastudio.github.io/sunny-spot/
+
+Nazwa to ciepłe miejsce w słońcu, w którym stary pies albo kot lubi drzemać, i jasny punkt trudnego dnia.
+Do grudnia 2026 aplikacja nazywała się „Dobre dni, złe dni” (opis przeprowadzki niżej).
 
 ## Pliki
 
@@ -31,19 +36,32 @@ Bez zależności, bez kroku budowania. Wystarczy wgrać pliki.
 
 Wszystkie ścieżki są względne, więc aplikacja działa także w podkatalogu.
 
-**Aktualizacje:** po zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v7'`).
+**Aktualizacje:** po zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v1'`).
 Telefony, które mają aplikację, pobiorą nową wersję przy kolejnym otwarciu, a pokażą ją po następnym.
-Service worker usuwa tylko własne stare kopie (przedrostek `dobre-dni-`), bo inne aplikacje z tego samego
-adresu `github.io` korzystają ze wspólnej pamięci podręcznej.
+Service worker usuwa tylko własne stare kopie (przedrostek `sunny-spot-`), bo inne aplikacje z tego samego
+adresu `github.io` korzystają ze wspólnej pamięci podręcznej. Kopii ze starej nazwy (`dobre-dni-`) celowo
+nie usuwa, żeby dawna ikona na telefonie dalej się otwierała.
 
 ## Instalacja na telefonie
 
 - **iPhone (Safari):** Udostępnij → „Do ekranu początkowego”.
 - **Android (Chrome):** menu ⋮ → „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.
 
+## Przeprowadzka ze starego adresu
+
+W grudniu 2026 aplikacja zmieniła nazwę i adres: z `lenaiastudio.github.io/dobre-dni-zle-dni`
+na `lenaiastudio.github.io/sunny-spot`. Stary adres już nie działa.
+
+- **Android i komputer:** otwórz nowy adres w tej samej przeglądarce. Notatki są na miejscu,
+  bo przeglądarka trzyma je dla całego `lenaiastudio.github.io`. Dodaj ikonę od nowa, starą usuń.
+- **iPhone:** aplikacja z ekranu początkowego ma osobne dane. Otwórz starą ikonę (dalej działa z pamięci
+  telefonu), wybierz Więcej → „Zapisz kopię”. Potem otwórz nowy adres w Safari, dodaj go do ekranu
+  początkowego i w nowej ikonie wybierz „Wczytaj kopię”. Na koniec usuń starą ikonę.
+
 ## Dane
 
 - Zapisywane wyłącznie w `localStorage` przeglądarki, pod kluczem `dobre-dni.v1`.
+  Klucz pochodzi z pierwszej nazwy aplikacji i zostaje, żeby notatki nie zginęły po zmianie nazwy.
   Aplikacja prosi przeglądarkę o trwałe przechowywanie (`navigator.storage.persist`).
 - Nic nie jest wysyłane na serwer. Brak kont, analityki i zewnętrznych skryptów.
 - **Kopia zapasowa:** Więcej → „Zapisz kopię (.json)”. Plik można wczytać na innym urządzeniu

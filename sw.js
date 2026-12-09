@@ -2,9 +2,11 @@
    Strategia: najpierw kopia z pamięci podręcznej, w tle pobranie nowej wersji.
    Po wdrożeniu zmian zwiększ numer w CACHE, żeby od razu usunąć stare pliki.
    Inne aplikacje z tego samego adresu (np. inne projekty na github.io) mają wspólną pamięć podręczną,
-   dlatego usuwamy tylko własne, stare kopie z przedrostkiem PREFIX. */
-const PREFIX = 'dobre-dni-';
-const CACHE = PREFIX + 'v7';
+   dlatego usuwamy tylko własne, stare kopie z przedrostkiem PREFIX.
+   Kopie z czasów pierwszej nazwy (przedrostek dobre-dni-) zostają celowo: dawna ikona na telefonie
+   dalej się z nich otwiera, więc da się w niej zapisać kopię notatek i przenieść ją tutaj. */
+const PREFIX = 'sunny-spot-';
+const CACHE = PREFIX + 'v1';
 const ASSETS = [
   './',
   './index.html',

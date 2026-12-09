@@ -1,9 +1,11 @@
-/* Dobre dni, złe dni — logika aplikacji.
+/* Sunny Spot (wcześniej „Dobre dni, złe dni”) — logika aplikacji.
    Bez zależności. Dane wyłącznie w tym telefonie (localStorage). Rysunki i ikony: art.js. */
 'use strict';
 
 /* ---------- Stałe ---------- */
 
+// Klucz pochodzi z pierwszej nazwy aplikacji. Nie zmieniać: dzięki niemu notatki zapisane pod starym
+// adresem są widoczne pod nowym w tej samej przeglądarce (ten sam serwer lenaiastudio.github.io).
 const STORE_KEY = 'dobre-dni.v1';
 const RATINGS = [
   { id: 'good', label: 'Dobry', many: 'dobre' },
@@ -586,7 +588,10 @@ function renderWitaj() {
     <figure class="illu grain"><img src="img/powitanie.jpg" width="1200" height="600" decoding="async"
       alt="Rysunek: stary pies z siwym pyskiem leży na kocu, obok śpi zwinięty kot."></figure>
     <header class="stack" style="gap:10px">
-      <h1 style="font-size:2.3rem">Dobre dni, złe dni</h1>
+      <div>
+        <p class="kicker">Dziennik dobrych i złych dni</p>
+        <h1 lang="en" style="font-size:2.3rem">Sunny Spot</h1>
+      </div>
       <p class="lead"><em>${DISCLAIMER}</em></p>
     </header>
     <div class="prose">
@@ -1120,17 +1125,17 @@ function downloadICS() {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Dobre dni zle dni//PL',
+    'PRODID:-//Sunny Spot//PL',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:dobre-dni-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@lokalnie`,
+    `UID:sunny-spot-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@lokalnie`,
     `DTSTAMP:${stamp}`,
     `DTSTART:${dtStart}`,
     'DURATION:PT5M',
     'RRULE:FREQ=DAILY',
     `SUMMARY:${icsText(title)}`,
-    `DESCRIPTION:${icsText('Jak minął dzień? Jedno stuknięcie w aplikacji Dobre dni, złe dni.' + (web ? '\n' + url : ''))}`,
+    `DESCRIPTION:${icsText('Jak minął dzień? Jedno stuknięcie w aplikacji Sunny Spot.' + (web ? '\n' + url : ''))}`,
     ...(web ? [`URL:${url}`] : []),
     'TRANSP:TRANSPARENT',
     'BEGIN:VALARM',
@@ -1141,14 +1146,15 @@ function downloadICS() {
     'END:VEVENT',
     'END:VCALENDAR',
   ];
-  download(lines.map(icsFold).join('\r\n') + '\r\n', 'przypomnienie-dobre-dni.ics', 'text/calendar;charset=utf-8');
+  download(lines.map(icsFold).join('\r\n') + '\r\n', 'przypomnienie-sunny-spot.ics', 'text/calendar;charset=utf-8');
   state.ui.reminderAdded = true;
   save();
 }
 
 async function exportJSON() {
-  const text = JSON.stringify({ ...state, app: 'dobre-dni-zle-dni', exportedAt: new Date().toISOString() }, null, 2);
-  const name = `dobre-dni-${slug(state.pet ? state.pet.name : '')}-${keyOf(today())}.json`;
+  // Kopie z czasów pierwszej nazwy mają app: 'dobre-dni-zle-dni'. Wczytywanie nie sprawdza tego pola, więc działają dalej.
+  const text = JSON.stringify({ ...state, app: 'sunny-spot', exportedAt: new Date().toISOString() }, null, 2);
+  const name = `sunny-spot-${slug(state.pet ? state.pet.name : '')}-${keyOf(today())}.json`;
   const done = () => {
     state.lastExport = new Date().toISOString();
     state.ui.backupNudgeAt = state.lastExport;
@@ -1176,7 +1182,7 @@ function importFile(file) {
   reader.onload = () => {
     let s = null;
     try { s = validate(JSON.parse(reader.result)); } catch (e) { s = null; }
-    if (!s || !s.pet) { alert('Ten plik nie wygląda na kopię z aplikacji Dobre dni, złe dni.'); return; }
+    if (!s || !s.pet) { alert('Ten plik nie wygląda na kopię notatek z tej aplikacji.'); return; }
     const n = Object.keys(s.days).length;
     const msg = state.pet
       ? `Wczytać kopię (${s.pet.name}, wpisów: ${n})? Obecne notatki w tym telefonie zostaną nią zastąpione.`
