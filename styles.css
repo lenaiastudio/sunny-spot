@@ -145,8 +145,12 @@ a { color: var(--accent); text-underline-offset: 3px; }
 
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 3px; }
 
-/* Nagłówek każdego ekranu zamyka cienka linia, jak tytuł strony w zeszycie. */
+/* Nagłówek każdego ekranu zamyka cienka linia, jak tytuł strony w zeszycie.
+   Wyrównanie: nagłówki ekranów, powitanie, pytanie o dzień i karty z siatką dni stoją na środku.
+   Dłuższe teksty, listy i formularze zostają przy lewej krawędzi, bo łatwiej się je czyta. */
 .view > header { padding-bottom: 16px; border-bottom: 1px solid var(--frame); }
+.view > header:not(.top) { text-align: center; }
+.view > header:not(.top) .lead { max-width: 32em; margin-inline: auto; }
 
 /* ---------- Powierzchnie ---------- */
 
@@ -282,7 +286,7 @@ hr.rule { border: 0; height: 1px; background: var(--frame); margin: 4px 0; width
 
 /* ---------- Ocena dnia ---------- */
 
-.question { font-size: 1.55rem; }
+.question { font-size: 1.55rem; text-align: center; }
 /* Trzy rubryki w jednej ramce. Wybrana ma kolor dnia i pasek u dołu. */
 .rater {
   display: grid; grid-template-columns: repeat(3, 1fr);
@@ -429,7 +433,7 @@ details.explain .prose { margin-top: 8px; }
 .cal.mini .day .w { width: 20px; height: 20px; }
 .cal.mini .day .note-dot { border-width: 0 9px 9px 0; }
 
-.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: 0.92rem; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; color: var(--muted); font-size: 0.92rem; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend .w { width: 22px; height: 22px; }
 .legend .dot { width: 15px; height: 15px; display: inline-block; border: 1px solid var(--frame); background: linear-gradient(225deg, var(--accent) 0 34%, var(--paper) 34%); }

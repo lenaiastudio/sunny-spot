@@ -15,18 +15,19 @@ const RATINGS = [
 const R = Object.fromEntries(RATINGS.map(r => [r.id, r]));
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+const MONTHS_LOC = ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu', 'lipcu', 'sierpniu', 'wrześniu', 'październiku', 'listopadzie', 'grudniu'];
 const WD_FULL = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
 const WD_SHORT = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So'];
 const WD_HEAD = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
-const DISCLAIMER = 'To notatki do rozmowy z weterynarzem, nie diagnoza.';
+const DISCLAIMER = 'Notatki do rozmowy z weterynarzem. Diagnozę stawia lekarz.';
 const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const PHOTO_MAX = 640;
 
 const HOW_TO_RATE = `
-  <p><strong>Dobry</strong>: dużo z tego, co zwykle. Apetyt, ciekawość, spokojny odpoczynek.</p>
-  <p><strong>Taki sobie</strong>: trochę gorzej niż zwykle, ale bez wyraźnego cierpienia.</p>
-  <p><strong>Zły</strong>: przewaga trudnych chwil. Ból, niepokój, brak apetytu, kłopot z oddychaniem, wstawaniem albo załatwianiem się.</p>
-  <p>Znasz swoje zwierzę najlepiej. Pierwsze odczucie wystarczy, a wpis zawsze można zmienić.</p>`;
+  <p><strong>Dobry</strong> dzień przypomina dawne dni. Zwierzę je z apetytem i chętnie obserwuje, co się dzieje w domu.</p>
+  <p><strong>Taki sobie</strong> dzień jest trochę słabszy niż zwykle, na przykład z mniejszym apetytem albo z większą sennością.</p>
+  <p>W <strong>złym</strong> dniu przeważają trudne chwile. Widać ból albo niepokój, zwierzę nie chce jeść, ma kłopot z oddychaniem, wstawaniem albo załatwianiem się.</p>
+  <p>Wystarczy pierwsze odczucie. Wpis da się później zmienić.</p>`;
 
 /* ---------- Narzędzia ---------- */
 
@@ -226,7 +227,7 @@ function rerender() {
 
 function savedMessage() {
   const h = new Date().getHours();
-  return h >= 18 || h < 5 ? 'Zapisane. Spokojnej nocy wam obojgu.' : 'Zapisane. W każdej chwili możesz to zmienić.';
+  return h >= 18 || h < 5 ? 'Zapisane. Dobrej nocy.' : 'Zapisane. Wpis możesz zmienić w każdej chwili.';
 }
 
 function mountRater(slot, k, { onChange, inDialog } = {}) {
@@ -243,7 +244,7 @@ function mountRater(slot, k, { onChange, inDialog } = {}) {
       <label class="field">
         <span class="label">Jedno słowo <span class="muted" style="font-weight:400">(jeśli chcesz)</span></span>
         <input type="text" maxlength="30" autocomplete="off" autocapitalize="none" enterkeyhint="done"
-          placeholder="np. apetyt, spacer, spokój" value="${esc(d ? d.note : '')}">
+          placeholder="np. apetyt albo spacer" value="${esc(d ? d.note : '')}">
       </label>
       <div class="chips" aria-label="Ostatnio użyte słowa"></div>
     </div>
@@ -383,7 +384,7 @@ function statTiles(c) {
 function periodBlock(title, keys, start, hint) {
   const c = countKeys(keys, start);
   return `<section class="card">
-    <div><h2>${title}</h2><p class="muted small">${fmtRange(keys)}${hint ? '<br>' + hint : ''}</p></div>
+    <div class="center"><h2>${title}</h2><p class="muted small">${fmtRange(keys)}${hint ? '<br>' + hint : ''}</p></div>
     ${miniGrid(keys, start)}
     ${statTiles(c)}
     ${c.pre ? `<p class="hint">Notatki zaczynają się ${fmtDay(parseKey(start))}. Wcześniejszych ${c.pre} ${dayWord(c.pre)} nie liczymy.</p>` : ''}
@@ -405,12 +406,12 @@ function reviewTable(weeks) {
 function installHelp() {
   if (isStandalone()) return `<p class="row" style="gap:8px">${ICON.check}<span>Aplikacja jest już na ekranie telefonu.</span></p>`;
   if (installPrompt) {
-    return `<p>Jedno stuknięcie i aplikacja pojawi się na ekranie telefonu, jak każda inna.</p>
+    return `<p>Aplikacja pojawi się na ekranie telefonu obok innych.</p>
       <button type="button" class="btn primary" data-action="install">${ICON.plusSquare}Dodaj do ekranu telefonu</button>`;
   }
   if (IS_IOS) {
     return `<ol class="plain">
-        <li>Otwórz tę stronę w Safari.</li>
+        <li>Otwórz Sunny Spot w Safari.</li>
         <li>Stuknij <span class="kbd">${ICON.share}Udostępnij</span> na dole ekranu.</li>
         <li>Przewiń listę i wybierz <strong>Do ekranu początkowego</strong>.</li>
         <li>Stuknij <strong>Dodaj</strong>. Od teraz otwieraj notatki ikoną z ekranu.</li>
@@ -424,27 +425,27 @@ function installHelp() {
         <li>Potwierdź. Ikona pojawi się obok innych aplikacji.</li>
       </ol>`;
   }
-  return `<p>Najwygodniej korzystać w telefonie. Otwórz ten adres w telefonie i dodaj go do ekranu:</p>
+  return `<p>Najwygodniej korzystać z telefonu. Otwórz w nim adres poniżej i dodaj ikonę do ekranu.</p>
     <p class="url">${esc(location.href.split('#')[0])}</p>`;
 }
 
 function reminderHelp() {
   if (IS_IOS) {
     return `<ol class="plain">
-      <li>Stuknij przycisk powyżej.</li>
+      <li>Stuknij „Dodaj przypomnienie do kalendarza”.</li>
       <li>Pojawi się podgląd wydarzenia. Wybierz <strong>Dodaj wszystko</strong> albo <strong>Dodaj do kalendarza</strong>.</li>
-      <li>Jeśli zamiast tego plik się pobierze, otwórz go z listy pobranych plików.</li>
+      <li>Jeśli telefon pobierze plik bez podglądu, otwórz go z listy pobranych plików.</li>
     </ol>`;
   }
   if (IS_ANDROID) {
     return `<ol class="plain">
-      <li>Stuknij przycisk powyżej. Pobierze się mały plik.</li>
+      <li>Stuknij „Dodaj przypomnienie do kalendarza”. Pobierze się mały plik.</li>
       <li>Otwórz go z powiadomienia albo z folderu Pobrane i wybierz Kalendarz.</li>
       <li>Zatwierdź dodanie wydarzenia.</li>
     </ol>
-    <p class="hint">Jeśli telefon nie proponuje kalendarza, zaimportuj plik w Kalendarzu Google na komputerze: Ustawienia, Importuj i eksportuj.</p>`;
+    <p class="hint">Jeśli telefon nie proponuje kalendarza, zaimportuj plik w Kalendarzu Google na komputerze (Ustawienia, potem Importuj i eksportuj).</p>`;
   }
-  return `<p>Plik otworzysz w kalendarzu na komputerze (Outlook, Kalendarz Google, Kalendarz Apple). Jeśli to ten sam kalendarz, który masz w telefonie, przypomnienie pojawi się też tam.</p>`;
+  return `<p>Po kliknięciu „Dodaj przypomnienie do kalendarza” pobierze się mały plik. Otworzysz go w kalendarzu na komputerze, na przykład w Outlooku albo w Kalendarzu Google. Jeśli kalendarz synchronizuje się z telefonem, przypomnienie pojawi się też w telefonie.</p>`;
 }
 
 /* ---------- Formularz profilu ---------- */
@@ -479,7 +480,7 @@ function profileFormHTML(pet, submitLabel) {
     <hr class="rule">
 
     <fieldset class="field"><legend>Pięć rzeczy, które lubi</legend>
-      <p class="hint" style="margin-bottom:6px">Drobne, codzienne przyjemności. Raz w tygodniu sprawdzisz, które z nich nadal się zdarzają.</p>
+      <p class="hint" style="margin-bottom:6px">Zwykłe codzienne przyjemności, na przykład spacer albo ulubiony smakołyk. Raz w tygodniu zaznaczysz, które nadal się zdarzają.</p>
       <div class="loves">
         ${loves.map((l, i) => `<label><span class="num" aria-hidden="true">${i + 1}</span>
           <input type="text" name="love" maxlength="60" autocomplete="off" aria-label="Ulubiona rzecz ${i + 1}" placeholder="${ph[i]}" value="${esc(l)}"></label>`).join('')}
@@ -526,7 +527,7 @@ function bindProfileForm(root, onDone) {
     e.target.value = '';
     if (!f) return;
     try { photo = await readPhoto(f); showPhoto(); }
-    catch (x) { err.textContent = 'Nie udało się wczytać tego zdjęcia. Spróbuj innego.'; err.hidden = false; }
+    catch (x) { err.textContent = 'Nie udało się wczytać zdjęcia. Spróbuj z innym.'; err.hidden = false; }
   });
   $('[data-photo-remove]', form).addEventListener('click', () => { photo = null; showPhoto(); });
 
@@ -594,29 +595,29 @@ function renderWitaj() {
       </div>
       <p class="lead"><em>${DISCLAIMER}</em></p>
     </header>
-    <div class="prose">
+    <div class="prose center">
       <p>Opieka nad starym albo chorym zwierzęciem jest trudna. Dni zlewają się ze sobą, a jeden zły wieczór potrafi przesłonić cały spokojny tydzień.</p>
-      <p>Ta aplikacja pomaga to uporządkować. Co wieczór jedno stuknięcie, a po kilku tygodniach widać, jak było naprawdę. Na rozmowę z weterynarzem i z bliskimi.</p>
+      <p>Po kilku tygodniach krótkich wpisów widać, jak było naprawdę, i łatwiej rozmawiać z weterynarzem oraz z bliskimi.</p>
     </div>
 
     <section class="card">
-      <h2>Jak to działa</h2>
+      <h2>Jak korzystać z aplikacji</h2>
       <ol class="steps">
-        <li><span class="badge">${W.good}</span><div><strong>Co wieczór</strong>Jak minął dzień: dobry, taki sobie czy zły. To zajmuje kilka sekund.</div></li>
-        <li><span class="badge">${ICON.heart}</span><div><strong>Raz w tygodniu</strong>Które z ulubionych rzeczy nadal się zdarzają.</div></li>
-        <li><span class="badge">${ICON.doc}</span><div><strong>Przed wizytą</strong>Jedna strona z ostatnimi 30 dniami, do pokazania weterynarzowi.</div></li>
+        <li><span class="badge">${W.good}</span><div><strong>Co wieczór</strong>Zaznaczasz, czy dzień był dobry, taki sobie czy zły. Zajmuje kilka sekund.</div></li>
+        <li><span class="badge">${ICON.heart}</span><div><strong>Raz w tygodniu</strong>Sprawdzasz, które ulubione rzeczy nadal się zdarzają.</div></li>
+        <li><span class="badge">${ICON.doc}</span><div><strong>Przed wizytą</strong>Pokazujesz weterynarzowi stronę z ostatnimi 30 dniami.</div></li>
       </ol>
     </section>
 
     <section class="soft">
       <div class="section-title">${ICON.lock}<h2 class="h3">Notatki zostają u ciebie</h2></div>
-      <p>Wszystko zapisuje się tylko w tym telefonie. Nie ma konta ani logowania. Nikt inny tego nie widzi.</p>
+      <p>Wszystko zapisuje się wyłącznie w telefonie, bez konta i logowania. Notatki widzisz tylko ty.</p>
     </section>
 
     ${iosBrowser ? `
     <section class="soft peach" id="iphone">
-      <div class="section-title">${ICON.phone}<h2 class="h3">Na iPhonie: najpierw ikona na ekranie</h2></div>
-      <p>Zanim zaczniesz, dodaj aplikację do ekranu początkowego i otwieraj ją stamtąd. Notatki w Safari i w aplikacji na ekranie zapisują się osobno.</p>
+      <div class="section-title">${ICON.phone}<h2 class="h3">Na iPhonie zacznij od ikony na ekranie</h2></div>
+      <p>Dodaj aplikację do ekranu początkowego i otwieraj ją stamtąd. Safari i ikona na ekranie zapisują notatki osobno.</p>
       ${installHelp()}
     </section>` : ''}
 
@@ -631,7 +632,7 @@ function renderStart() {
   el.innerHTML = `
     <a class="back" href="#witaj">${ICON.left}Wróć</a>
     <header class="stack" style="gap:8px">
-      <h1>O kim są te notatki?</h1>
+      <h1>O kim będą notatki?</h1>
       <p class="lead">Kilka informacji na początek. Wszystko można później zmienić.</p>
     </header>
     <section class="card">${profileFormHTML(null, 'Gotowe, zaczynamy')}</section>`;
@@ -647,10 +648,10 @@ function firstStepsHTML() {
   if (homeDone && remDone) return '';
   const homeAction = installPrompt
     ? '<button type="button" class="linkish" data-action="install">Dodaj teraz</button>'
-    : '<a href="#wiecej/ekran">Jak to zrobić</a>';
+    : '<a href="#wiecej/ekran">Zobacz, jak dodać</a>';
   return `<section class="soft peach" aria-labelledby="fs-title">
     <h2 class="h3" id="fs-title">Na początek</h2>
-    <p>Dwie rzeczy, dzięki którym wieczorny wpis zajmie chwilę.</p>
+    <p>Z ikoną i przypomnieniem łatwiej pamiętać o wieczornym wpisie.</p>
     <ul class="todo">
       <li class="${homeDone ? 'done' : ''}">${homeDone ? ICON.check : ICON.phone}
         <div><strong>Ikona na ekranie telefonu</strong>${homeDone ? '<span class="muted">Gotowe.</span>' : homeAction}</div></li>
@@ -667,7 +668,7 @@ function backupNudgeHTML() {
   if (!old(state.lastExport) || !old(state.ui.backupNudgeAt)) return '';
   return `<section class="soft">
     <div class="section-title">${ICON.download}<h2 class="h3">Kopia notatek</h2></div>
-    <p>Notatki są tylko w tym telefonie. Warto co jakiś czas zapisać kopię, na wypadek zgubienia albo wymiany telefonu.</p>
+    <p>Notatki są zapisane wyłącznie w telefonie. Raz na jakiś czas zapisz kopię na wypadek zgubienia albo wymiany telefonu.</p>
     <div class="row">
       <button type="button" class="btn" data-action="export">Zapisz kopię</button>
       <button type="button" class="btn quiet" data-action="snooze-backup">Nie teraz</button>
@@ -678,11 +679,11 @@ function backupNudgeHTML() {
 function reviewCardHTML() {
   if (!state.pet.loves.length) return '';
   if (state.reviews[keyOf(mondayOf(today()))]) {
-    return `<p class="muted small center">Przegląd ulubionych rzeczy w tym tygodniu jest zapisany. <a href="#tydzien">Zmień</a></p>`;
+    return `<p class="muted small center">Cotygodniowy przegląd ulubionych rzeczy jest zrobiony. <a href="#tydzien">Zmień</a></p>`;
   }
   return `<section class="soft">
-    <div class="section-title">${ICON.heart}<h2 class="h3">Raz w tygodniu: ulubione rzeczy</h2></div>
-    <p>Zaznacz, które z ulubionych rzeczy nadal się zdarzają. To zajmie minutę.</p>
+    <div class="section-title">${ICON.heart}<h2 class="h3">Przegląd ulubionych rzeczy</h2></div>
+    <p>Zaznacz, które ulubione rzeczy nadal się zdarzają. Zajmie minutę.</p>
     <a class="btn" href="#tydzien">Zaczynam</a>
   </section>`;
 }
@@ -710,7 +711,7 @@ function renderDzis() {
 
     ${missingYesterday ? `
     <section class="soft">
-      <p>Wczoraj nie ma wpisu. To nic, możesz go dodać teraz.</p>
+      <p>Brakuje wpisu z wczoraj. Możesz go dodać teraz.</p>
       <button type="button" class="btn" data-open-day="${yk}">Dodaj wczorajszy dzień</button>
     </section>` : ''}
 
@@ -718,7 +719,7 @@ function renderDzis() {
     ${backupNudgeHTML()}
     ${reviewCardHTML()}
 
-    <section class="section">
+    <section class="section center">
       <h2 class="h3">Ostatnie 7 dni</h2>
       <div class="week-slot">${weekStrip(t)}</div>
       <p class="muted small">Stuknij dzień, żeby dodać albo zmienić wpis. Cały miesiąc jest w zakładce Kalendarz.</p>
@@ -758,7 +759,7 @@ function renderKalendarz() {
   el.innerHTML = `
     <header class="stack" style="gap:6px">
       <h1>Kalendarz</h1>
-      <p class="lead">Stuknij dowolny dzień, żeby dodać albo zmienić wpis. Uzupełnianie wstecz jest w porządku.</p>
+      <p class="lead">Stuknij dowolny dzień, żeby dodać albo zmienić wpis. Brakujące dni da się uzupełnić w każdej chwili.</p>
     </header>
     <section class="card">
       <div class="cal-head">
@@ -772,7 +773,7 @@ function renderKalendarz() {
         <span><span class="dot"></span>jest słowo</span>
       </div>
     </section>
-    ${monthKeys.length ? `<section class="card"><h2 class="h3">W tym miesiącu</h2>${statTiles(c)}</section>` : ''}`;
+    ${monthKeys.length ? `<section class="card"><h2 class="h3 center">W ${MONTHS_LOC[m]}</h2>${statTiles(c)}</section>` : ''}`;
 }
 
 /* ---------- Podsumowanie ---------- */
@@ -803,23 +804,23 @@ function renderPodsumowanie() {
   el.innerHTML = `
     <header class="stack" style="gap:6px">
       <h1>Podsumowanie</h1>
-      <p class="lead">Jak wyglądały ostatnie tygodnie. Same fakty, bez ocen i wniosków.</p>
+      <p class="lead">Ile było dni dobrych, takich sobie i złych w ostatnich tygodniach.</p>
     </header>
     ${periodBlock('Ostatnie 14 dni', k14, start)}
     ${periodBlock('Ostatnie 30 dni', k30, start)}
-    ${showPrev ? periodBlock('Wcześniejsze 14 dni', prev14, start, 'Do porównania z ostatnimi dwoma tygodniami.') : ''}
+    ${showPrev ? periodBlock('Wcześniejsze 14 dni', prev14, start, 'Dla porównania z ostatnimi dwoma tygodniami.') : ''}
     ${notesBlock(k30)}
     <section class="card">
       <div class="section-title">${ICON.heart}<h2>Ulubione rzeczy</h2></div>
       ${weeks.length
-        ? reviewTable(weeks) + '<p class="hint">Każda kolumna to jeden tydzień, podpisany datą poniedziałku.</p>'
+        ? reviewTable(weeks) + '<p class="hint">Każda kolumna odpowiada jednemu tygodniowi i ma datę jego poniedziałku.</p>'
         : '<p class="prose">Nie ma jeszcze żadnego przeglądu. Pierwszy możesz zrobić od razu.</p>'}
-      ${state.pet.loves.length ? `<a class="btn ${doneNow ? '' : 'primary'}" href="#tydzien">${doneNow ? 'Zmień przegląd tego tygodnia' : 'Zrób przegląd tego tygodnia'}</a>` : ''}
+      ${state.pet.loves.length ? `<a class="btn ${doneNow ? '' : 'primary'}" href="#tydzien">${doneNow ? 'Popraw przegląd tygodnia' : 'Zrób przegląd tygodnia'}</a>` : ''}
     </section>
     <section class="soft">
       ${illustration('weterynarz')}
       <div class="section-title">${ICON.doc}<h2 class="h3">Dla weterynarza</h2></div>
-      <p>Jedna strona z ostatnimi 30 dniami. Do wydruku, do zapisania jako PDF albo do pokazania na telefonie.</p>
+      <p>Strona z ostatnimi 30 dniami, gotowa do wydruku albo do pokazania w telefonie.</p>
       <a class="btn primary" href="#druk">Przygotuj stronę</a>
     </section>`;
 }
@@ -847,7 +848,7 @@ function renderTydzien() {
       <h1>Ulubione rzeczy</h1>
       <p class="muted">Tydzień ${fmtDay(mon)} – ${fmtDay(sun)}</p>
     </header>
-    <p class="prose">Przy każdej rzeczy zaznacz, czy w tym tygodniu nadal się zdarza. Nie ma tu dobrych ani złych odpowiedzi, to tylko zapis.</p>
+    <p class="prose center">Przy każdej rzeczy zaznacz, czy ostatnio nadal się zdarza. Odpowiedzi zostają w notatkach i pomagają zauważyć zmiany.</p>
     <form class="card" id="review-form">
       <div>
       ${loves.map((t, i) => `
@@ -894,28 +895,28 @@ function renderWiecej() {
     <section class="card" id="przypomnienie">
       ${illustration('wieczor')}
       <div class="section-title">${ICON.bell}<h2>Wieczorne przypomnienie</h2></div>
-      <p>Aplikacja sama nie wysyła powiadomień. Może za to dodać do kalendarza w telefonie codzienne wydarzenie, które przypomni o wpisie.</p>
+      <p>Przypomnienie trafia do kalendarza w telefonie jako codzienne wydarzenie o wybranej godzinie.</p>
       <label class="field"><span class="label">O której godzinie?</span><input type="time" id="rem-time" value="${esc(state.reminder)}"></label>
       <button type="button" class="btn primary" data-action="ics">${ICON.calendar}Dodaj przypomnienie do kalendarza</button>
       <div class="soft">${reminderHelp()}</div>
-      <p class="hint">Prostszy sposób: ustaw w telefonie zwykły codzienny alarm o tej godzinie.</p>
+      <p class="hint">Zwykły codzienny alarm w telefonie też się sprawdzi.</p>
     </section>
 
     <section class="card" id="ekran">
       <div class="section-title">${ICON.phone}<h2>Ikona na ekranie telefonu</h2></div>
-      <p>Z ikoną na ekranie aplikację otwiera się jednym stuknięciem, jak każdą inną. Działa też bez internetu.</p>
+      <p>Z ikoną na ekranie aplikacja otwiera się jak każda inna i działa bez internetu.</p>
       ${installHelp()}
     </section>
 
     <section class="card" id="weterynarz">
       <div class="section-title">${ICON.doc}<h2>Dla weterynarza</h2></div>
-      <p>Jedna strona z ostatnimi 30 dniami. Do wydruku, do zapisania jako PDF albo do pokazania na telefonie.</p>
+      <p>Strona z ostatnimi 30 dniami, gotowa do wydruku albo do pokazania w telefonie.</p>
       <a class="btn" href="#druk">Przygotuj stronę</a>
     </section>
 
     <section class="card" id="kopia">
       <div class="section-title">${ICON.download}<h2>Kopia notatek</h2></div>
-      <p>Notatki są zapisane tylko w tej przeglądarce. Przy zmianie telefonu albo wyczyszczeniu danych przeglądarki znikną. Kopia to jeden plik, który możesz wysłać sobie mailem albo zapisać na Dysku.</p>
+      <p>Notatki są zapisane wyłącznie w przeglądarce, w której je wpisujesz. Po zmianie telefonu albo wyczyszczeniu danych przeglądarki znikną. Kopia mieści się w jednym pliku, który możesz wysłać sobie mailem albo zapisać na Dysku.</p>
       <p class="hint">${last ? `Ostatnia kopia: ${last}.` : 'Nie zapisano jeszcze żadnej kopii.'}</p>
       <div class="row">
         <button type="button" class="btn" data-action="export">${ICON.download}Zapisz kopię</button>
@@ -927,8 +928,8 @@ function renderWiecej() {
 
     <section class="soft" id="o-aplikacji">
       <h2 class="h3">O aplikacji</h2>
-      <p>${DISCLAIMER} Aplikacja nie ocenia, czy „już czas”, i nie ma progów ani punktów. Pokazuje tylko to, co zapiszesz.</p>
-      <p class="hint">Bez kont, serwera i analityki. Działa bez internetu.</p>
+      <p>${DISCLAIMER} Aplikacja pokazuje wyłącznie twoje wpisy, bez progów i punktów. Decyzje o leczeniu i o pożegnaniu należą do ciebie i do weterynarza.</p>
+      <p class="hint">Działa bez internetu i bez zakładania konta.</p>
       <button type="button" class="btn danger" data-action="wipe">Usuń wszystkie notatki z telefonu</button>
     </section>`;
 
@@ -947,66 +948,66 @@ function renderPomoc() {
     ${illustration('pomoc')}
     <header class="stack" style="gap:6px">
       <h1>Pomoc</h1>
-      <p class="lead">Odpowiedzi na pytania, które mogą się pojawić. Stuknij pytanie, żeby je rozwinąć.</p>
+      <p class="lead">Stuknij pytanie, żeby zobaczyć odpowiedź.</p>
     </header>
 
     <div class="faq">
       <details id="po-co"><summary>Po co zapisywać dni?</summary><div class="answer prose">
         <p>Kiedy zwierzę jest stare albo chore, dni zlewają się ze sobą. Pamięć podsuwa ostatni trudny wieczór albo jeden dobry poranek i cały obraz się zaciera.</p>
-        <p>Krótki wpis co wieczór sprawia, że po kilku tygodniach widać, jak było naprawdę. To pomaga w rozmowie z weterynarzem i z bliskimi.</p>
+        <p>Krótki wpis co wieczór pozwala po kilku tygodniach zobaczyć, jak było naprawdę. Z notatkami w ręku łatwiej rozmawiać z weterynarzem i z bliskimi.</p>
       </div></details>
 
       <details id="ocena"><summary>Jak ocenić dzień?</summary><div class="answer prose">${HOW_TO_RATE}</div></details>
 
       <details id="slowo"><summary>Co wpisać jako jedno słowo?</summary><div class="answer prose">
-        <p>Coś, co zostało w pamięci z tego dnia: apetyt, spacer, wymioty, kaszel, spokój, schody.</p>
+        <p>Coś, co zapamiętasz z dnia, na przykład apetyt, spacer, wymioty, kaszel albo schody.</p>
         <p>Słowo nie jest obowiązkowe. Ostatnio użyte słowa pojawiają się pod polem, żeby nie trzeba było pisać ich od nowa.</p>
       </div></details>
 
       <details id="zapomnienie"><summary>Co, jeśli zapomnę o wpisie?</summary><div class="answer prose">
-        <p>Nic się nie stało. Otwórz Kalendarz i stuknij ten dzień. Można uzupełnić każdy miniony dzień.</p>
-        <p>Jeśli brakuje wpisu z wczoraj, ekran Dziś sam o tym przypomni.</p>
+        <p>Otwórz Kalendarz i stuknij brakujący dzień. Każdy miniony dzień da się uzupełnić.</p>
+        <p>Jeśli brakuje wpisu z wczoraj, ekran Dziś przypomni o nim sam.</p>
       </div></details>
 
       <details id="zmiana"><summary>Czy mogę zmienić albo usunąć wpis?</summary><div class="answer prose">
         <p>Tak, w każdej chwili. Stuknij dzień w kalendarzu albo na pasku ostatnich 7 dni i wybierz inną pogodę dnia. Przycisk „Usuń wpis” kasuje go całkiem.</p>
       </div></details>
 
-      <details id="tydzien-pomoc"><summary>Co to jest przegląd ulubionych rzeczy?</summary><div class="answer prose">
-        <p>Raz w tygodniu zaznaczasz, które z pięciu ulubionych rzeczy nadal się zdarzają. To pomaga zauważyć zmiany, które łatwo przeoczyć z dnia na dzień.</p>
+      <details id="tydzien-pomoc"><summary>Na czym polega przegląd ulubionych rzeczy?</summary><div class="answer prose">
+        <p>Raz w tygodniu zaznaczasz, które z pięciu ulubionych rzeczy nadal się zdarzają. Przegląd pomaga zauważyć zmiany, które łatwo przeoczyć z dnia na dzień.</p>
         <p>Ulubione rzeczy możesz zmienić w zakładce Więcej, w profilu.</p>
       </div></details>
 
       <details id="weterynarz-pomoc"><summary>Jak pokazać notatki weterynarzowi?</summary><div class="answer prose">
-        <p>W zakładce Podsumowanie stuknij „Przygotuj stronę”. To jedna strona z ostatnimi 30 dniami.</p>
-        <p>Możesz pokazać ją na telefonie w gabinecie, wydrukować albo zapisać jako PDF i wysłać mailem. W telefonie wybierz „Drukuj”, a potem „Zapisz jako PDF” albo udostępnij podgląd.</p>
+        <p>W zakładce Podsumowanie stuknij „Przygotuj stronę”. Powstanie jedna strona z ostatnimi 30 dniami.</p>
+        <p>Możesz pokazać ją na telefonie w gabinecie, wydrukować albo zapisać jako PDF i wysłać mailem. Przycisk „Drukuj lub PDF” otwiera okno drukowania, w którym da się też zapisać plik PDF.</p>
       </div></details>
 
       <details id="gdzie"><summary>Gdzie są moje notatki i kto je widzi?</summary><div class="answer prose">
-        <p>Tylko w tym telefonie, w tej przeglądarce. Nie ma konta, serwera ani wysyłania danych. Nikt inny ich nie widzi.</p>
+        <p>Wyłącznie w telefonie, w przeglądarce, w której je wpisujesz. Aplikacja nie ma konta ani serwera i nigdzie nie wysyła danych. Notatki widzisz tylko ty.</p>
       </div></details>
 
       <details id="telefon"><summary>Co, jeśli zmienię telefon albo wyczyszczę przeglądarkę?</summary><div class="answer prose">
-        <p>Wtedy notatki znikną, chyba że masz kopię. W zakładce Więcej stuknij „Zapisz kopię”. Plik możesz wysłać sobie mailem albo zapisać na Dysku.</p>
+        <p>Notatki znikną, jeśli nie masz kopii. W zakładce Więcej stuknij „Zapisz kopię”. Plik możesz wysłać sobie mailem albo zapisać na Dysku.</p>
         <p>Na nowym telefonie otwórz aplikację i wybierz „Wczytaj kopię”.</p>
       </div></details>
 
       <details id="ekran-pomoc"><summary>Jak dodać aplikację do ekranu telefonu?</summary><div class="answer">${installHelp()}</div></details>
 
       <details id="przypomnienie-pomoc"><summary>Jak ustawić wieczorne przypomnienie?</summary><div class="answer">
-        <p>W zakładce Więcej wybierz godzinę i stuknij „Dodaj przypomnienie do kalendarza”.</p>
+        <p>W zakładce Więcej wybierz godzinę przypomnienia.</p>
         ${reminderHelp()}
-        <p class="hint">Prostszy sposób: zwykły codzienny alarm w telefonie.</p>
+        <p class="hint">Zwykły codzienny alarm w telefonie też się sprawdzi.</p>
       </div></details>
 
       <details id="czas"><summary>Czy aplikacja powie mi, kiedy nadejdzie czas?</summary><div class="answer prose">
-        <p>Nie. Celowo nie ma tu punktów ani progów.</p>
-        <p>Decyzje o leczeniu i o pożegnaniu podejmuje się razem z weterynarzem, z całą wiedzą o zwierzęciu, której żadna aplikacja nie ma. Te notatki mają tylko pomóc zobaczyć ostatnie tygodnie wyraźniej.</p>
+        <p>Nie. Aplikacja celowo nie liczy punktów i nie ma progów.</p>
+        <p>Decyzje o leczeniu i o pożegnaniu podejmuje się razem z weterynarzem, z całą wiedzą o zwierzęciu, której żadna aplikacja nie ma. Notatki pomagają tylko zobaczyć ostatnie tygodnie wyraźniej.</p>
       </div></details>
 
       <details id="trudno"><summary>Kiedy jest bardzo ciężko</summary><div class="answer prose">
-        <p>To zrozumiałe. Opieka nad chorym zwierzęciem jest wyczerpująca, a smutek przychodzi na długo przed pożegnaniem.</p>
-        <p>Nie musisz robić wszystkiego idealnie. Jeden wpis wieczorem wystarczy, a pominięty dzień niczego nie psuje. Pamiętaj też o sobie.</p>
+        <p>Opieka nad chorym zwierzęciem męczy, a smutek przychodzi na długo przed pożegnaniem.</p>
+        <p>Jeden wpis wieczorem wystarczy. Pominięty dzień można uzupełnić później albo zostawić pusty.</p>
       </div></details>
     </div>
 
@@ -1039,16 +1040,16 @@ function renderDruk() {
       <a class="btn" href="#${previousView && previousView !== 'druk' ? previousView : 'podsumowanie'}">${ICON.left}Wróć</a>
       <button type="button" class="btn primary" data-action="print">${ICON.printer}Drukuj lub PDF</button>
     </div>
-    <p class="hint no-print">Tak wygląda strona dla weterynarza. W telefonie po stuknięciu „Drukuj lub PDF” wybierz „Zapisz jako PDF” albo udostępnij podgląd.</p>
+    <p class="hint no-print">Podgląd strony dla weterynarza. W telefonie po stuknięciu „Drukuj lub PDF” wybierz „Zapisz jako PDF” albo udostępnij stronę.</p>
     <article class="sheet-page">
       <div class="head">
         ${pet.photo ? `<img src="${pet.photo}" alt="">` : ''}
         <div>
-          <h1>${esc(pet.name)}: ostatnie 30 dni</h1>
-          <p class="meta">${pet.species === 'kot' ? 'Kot' : 'Pies'} · ${fmtRange(k30)} · sporządzono ${fmtDate(t)}</p>
+          <h1>${esc(pet.name)}</h1>
+          <p class="meta">${pet.species === 'kot' ? 'Kot' : 'Pies'} · ostatnie 30 dni, ${fmtRange(k30)} · sporządzono ${fmtDate(t)}</p>
         </div>
       </div>
-      <p class="note">Każdego wieczoru opiekun zapisuje, czy dzień był dobry, taki sobie czy zły, czasem z jednym słowem. ${DISCLAIMER}</p>
+      <p class="note">Każdego wieczoru opiekun zapisuje, czy dzień był dobry, taki sobie czy zły, czasem z jednym słowem. Zapis obejmuje wyłącznie obserwacje opiekuna.</p>
       ${start > firstKey ? `<p>Notatki prowadzone od ${fmtDate(parseKey(start))}.</p>` : ''}
 
       <h2>Podsumowanie</h2>
@@ -1060,9 +1061,9 @@ function renderDruk() {
       <h2>Dzień po dniu</h2>
       <div class="two-col">${dayTable(k30.slice(0, 15))}${dayTable(k30.slice(15))}</div>
 
-      <h2>Ulubione rzeczy: czy nadal się zdarzają</h2>
-      ${weeks.length ? reviewTable(weeks) + '<p class="wk">Kolumny to tygodnie, podpisane datą poniedziałku. „–” oznacza brak odpowiedzi.</p>'
-        : `<p>Ulubione rzeczy: ${pet.loves.map(esc).join(', ') || 'nie wpisano'}. W tym okresie nie zrobiono przeglądu tygodniowego.</p>`}
+      <h2>Czy ulubione rzeczy nadal się zdarzają?</h2>
+      ${weeks.length ? reviewTable(weeks) + '<p class="wk">Kolumny odpowiadają tygodniom, podpisanym datą poniedziałku. Kreska oznacza brak odpowiedzi.</p>'
+        : `<p>Ulubione rzeczy: ${pet.loves.map(esc).join(', ') || 'nie wpisano'}. W ostatnich 30 dniach nie było przeglądu tygodniowego.</p>`}
 
       <h2>Pytania i uwagi do wizyty</h2>
       <div class="lines"><div></div><div></div><div></div><div></div></div>
@@ -1135,7 +1136,7 @@ function downloadICS() {
     'DURATION:PT5M',
     'RRULE:FREQ=DAILY',
     `SUMMARY:${icsText(title)}`,
-    `DESCRIPTION:${icsText('Jak minął dzień? Jedno stuknięcie w aplikacji Sunny Spot.' + (web ? '\n' + url : ''))}`,
+    `DESCRIPTION:${icsText('Jak minął dzień? Wpis w aplikacji Sunny Spot zajmie chwilę.' + (web ? '\n' + url : ''))}`,
     ...(web ? [`URL:${url}`] : []),
     'TRANSP:TRANSPARENT',
     'BEGIN:VALARM',
@@ -1182,10 +1183,10 @@ function importFile(file) {
   reader.onload = () => {
     let s = null;
     try { s = validate(JSON.parse(reader.result)); } catch (e) { s = null; }
-    if (!s || !s.pet) { alert('Ten plik nie wygląda na kopię notatek z tej aplikacji.'); return; }
+    if (!s || !s.pet) { alert('Wybrany plik nie wygląda na kopię notatek.'); return; }
     const n = Object.keys(s.days).length;
     const msg = state.pet
-      ? `Wczytać kopię (${s.pet.name}, wpisów: ${n})? Obecne notatki w tym telefonie zostaną nią zastąpione.`
+      ? `Wczytać kopię (${s.pet.name}, wpisów: ${n})? Obecne notatki w telefonie zostaną zastąpione kopią.`
       : `Wczytać kopię (${s.pet.name}, wpisów: ${n})?`;
     if (!confirm(msg)) return;
     state = s;
@@ -1215,7 +1216,7 @@ const ACTIONS = {
   install: doInstall,
   print: () => window.print(),
   wipe: () => {
-    if (!confirm('Usunąć wszystkie notatki z tego telefonu? Tego nie da się cofnąć. Jeśli chcesz je zachować, najpierw zapisz kopię.')) return;
+    if (!confirm('Usunąć wszystkie notatki z telefonu? Usunięcia nie da się cofnąć. Jeśli chcesz je zachować, najpierw zapisz kopię.')) return;
     localStorage.removeItem(STORE_KEY);
     state = blank();
     calMonth = null;
