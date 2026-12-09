@@ -25,10 +25,13 @@
 
   <nav id="tabs" aria-label="Główna nawigacja" hidden></nav>
 
-  <dialog id="day-dialog" class="sheet" aria-labelledby="dd-title">
+  <dialog id="day-dialog" class="sheet" aria-labelledby="dd-title dd-date">
     <form method="dialog" class="stack">
       <div class="grab" aria-hidden="true"></div>
-      <h2 id="dd-title" class="h3"></h2>
+      <header class="dd-head">
+        <p class="kicker" id="dd-date"></p>
+        <h2 id="dd-title" class="question">Jak minął dzień?</h2>
+      </header>
       <div class="rater-slot"></div>
       <div class="row">
         <button type="button" class="btn quiet" id="dd-clear">Usuń wpis</button>

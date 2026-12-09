@@ -6,7 +6,7 @@
    Kopie z czasów pierwszej nazwy (przedrostek dobre-dni-) zostają celowo: dawna ikona na telefonie
    dalej się z nich otwiera, więc da się w niej zapisać kopię notatek i przenieść ją tutaj. */
 const PREFIX = 'sunny-spot-';
-const CACHE = PREFIX + 'v5';
+const CACHE = PREFIX + 'v6';
 const ASSETS = [
   './',
   './index.html',

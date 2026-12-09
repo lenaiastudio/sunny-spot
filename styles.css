@@ -139,8 +139,10 @@ a { color: var(--accent); text-underline-offset: 3px; }
 .small { font-size: 0.92rem; }
 .center { text-align: center; }
 .footnote { font-family: var(--serif); font-style: italic; color: var(--muted); text-align: center; padding: 4px 12px 0; }
-/* Plakietka „Diagnozę stawia lekarz”: osobny napis w bezszeryfowym kroju, podświetlony jak zakreślaczem.
-   Bez ramki, żeby nie przypominała przycisku. Stoi pod opisem aplikacji, w osobnym wierszu. */
+/* Plakietka o diagnozie: osobny napis w bezszeryfowym kroju, podświetlony jak zakreślaczem.
+   Bez ramki, żeby nie przypominała przycisku. Stoi pod opisem aplikacji, w osobnym wierszu.
+   Zdanie stoi w dwóch wierszach o podobnej długości, żeby plakietka była zwarta także na wąskim ekranie.
+   Bez limitu szerokości zawinięty tekst zostawiał po prawej pusty pas tła. */
 .vet-note {
   display: flex; align-items: center; gap: 8px;
   width: fit-content; margin: 0 auto;
@@ -152,6 +154,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
   color: var(--ink);
 }
 .vet-note .i { width: 20px; height: 20px; flex: none; color: var(--accent); }
+.vet-note span { max-width: 26ch; text-wrap: balance; }
 .vet-note.left { margin-inline: 0; }
 .disclaimer { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .url { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.9rem; overflow-wrap: anywhere; background: var(--soft); padding: 8px 12px; border-radius: var(--r); }
@@ -712,6 +715,9 @@ dialog.sheet[open] { animation: sheet-up 0.28s ease both; }
 dialog.sheet::backdrop { background: rgb(14 34 36 / 0.5); }
 dialog.sheet .grab { width: 40px; height: 3px; background: var(--line-2); margin: 0 auto 6px; }
 dialog.sheet h2::first-letter { text-transform: uppercase; }
+.dd-head { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.dd-head .kicker { margin: 0; }
+.dd-head .question { font-size: 1.4rem; }
 dialog.sheet .row { justify-content: space-between; }
 @media (min-width: 640px) {
   dialog.sheet { margin: auto; border: 1px solid var(--frame); border-radius: var(--r); }

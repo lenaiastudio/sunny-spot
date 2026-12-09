@@ -23,9 +23,10 @@ const WD_FULL = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', '
 const WD_SHORT = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So'];
 const WD_HEAD = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
 const PURPOSE = 'Notatki do rozmowy z weterynarzem.';
-// „Diagnozę stawia lekarz” stoi osobno: podświetlona plakietka w bezszeryfowym kroju, z ikoną stetoskopu.
+// Zdanie o diagnozie stoi osobno: podświetlona plakietka w bezszeryfowym kroju, z ikoną stetoskopu.
 // Zapisane jednym ciągiem obok PURPOSE oba zdania czytałyby się jak zestawienie „A, nie B”.
-const vetNote = (cls = '') => `<p class="vet-note ${cls}">${ICON.stetho}<span>Diagnozę stawia lekarz</span></p>`;
+// Brzmienie z „Pamiętaj” jest świadomym wyjątkiem od reguły bez zwrotów czatbota (prośba z grudnia 2026).
+const vetNote = (cls = '') => `<p class="vet-note ${cls}">${ICON.stetho}<span>Pamiętaj, że diagnozę może postawić tylko weterynarz</span></p>`;
 const disclaimer = () => `<div class="disclaimer"><p class="footnote">${PURPOSE}</p>${vetNote()}</div>`;
 const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const PHOTO_MAX = 640;
@@ -431,7 +432,10 @@ function openDay(k) {
   if (k > keyOf(today())) return;
   dialogKey = k;
   const d = parseKey(k);
-  $('#dd-title').textContent = fmtLong(d) + (d.getFullYear() !== today().getFullYear() ? ' ' + d.getFullYear() : '');
+  // Samo „niedziela, 6 grudnia” nad ikonami słońca i deszczu czytało się jak pytanie o pogodę.
+  // Dlatego okno pyta „Jak minął dzień?”, a nad pytaniem stoi imię zwierzęcia i data.
+  const when = fmtLong(d) + (d.getFullYear() !== today().getFullYear() ? ' ' + d.getFullYear() : '');
+  $('#dd-date').textContent = state.pet ? `${state.pet.name} · ${when}` : when;
   mountDialogRater();
   if (typeof dialog.showModal === 'function') dialog.showModal();
   else dialog.setAttribute('open', '');
