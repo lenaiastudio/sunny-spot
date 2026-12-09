@@ -31,7 +31,7 @@ Bez zależności, bez kroku budowania. Wystarczy wgrać pliki.
 
 Wszystkie ścieżki są względne, więc aplikacja działa także w podkatalogu.
 
-**Aktualizacje:** po zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v6'`).
+**Aktualizacje:** po zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v7'`).
 Telefony, które mają aplikację, pobiorą nową wersję przy kolejnym otwarciu, a pokażą ją po następnym.
 Service worker usuwa tylko własne stare kopie (przedrostek `dobre-dni-`), bo inne aplikacje z tego samego
 adresu `github.io` korzystają ze wspólnej pamięci podręcznej.
@@ -90,8 +90,10 @@ Stąd decyzje:
 - **Spokojny, poważny układ, jak zeszyt z kartą pacjenta.** Proste kąty i cienkie linie zamiast zaokrąglonych kart
   z cieniem. Oceny, ostatnie 7 dni i liczby dni to rubryki w jednej ramce, kalendarz to siatka z linii, a zdjęcie
   zwierzęcia i rysunki mają prostokątne ramki, jak odbitki wklejone do zeszytu.
-- **Duże cele dotyku, duży tekst, ciepły ciemny motyw** na wieczorne wpisy. Ciemny motyw to karmelowy brąz
-  z poświatą jak od lampki, a nie czerń, żeby wieczorem nie było ponuro.
+- **Pogodne kolory bez brązu.** Jasny motyw to kremowy papier z atramentem w kolorze głębokiej morskiej zieleni.
+  Ciemny motyw na wieczorne wpisy to ta sama morska zieleń z kremowym tekstem i morelowymi przyciskami, a nie czerń,
+  żeby wieczorem nie było ponuro. Dni mają kolory pogody: słoneczne złoto, koral i chabrowy deszcz, z ciemnym napisem.
+- **Duże cele dotyku i duży tekst**, żeby dało się wpisać dzień jedną ręką.
 - **Wyjaśnienia tam, gdzie są potrzebne:** ekran powitalny „Jak to działa”, „Nie wiesz, co wybrać?” pod oceną,
   karta „Na początek” (ikona na ekranie, przypomnienie) i pełna Pomoc z pytaniami.
 - **iPhone:** przed startem aplikacja prosi o dodanie ikony do ekranu, bo Safari i aplikacja z ekranu mają osobne dane.

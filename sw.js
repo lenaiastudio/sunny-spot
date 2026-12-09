@@ -4,7 +4,7 @@
    Inne aplikacje z tego samego adresu (np. inne projekty na github.io) mają wspólną pamięć podręczną,
    dlatego usuwamy tylko własne, stare kopie z przedrostkiem PREFIX. */
 const PREFIX = 'dobre-dni-';
-const CACHE = PREFIX + 'v6';
+const CACHE = PREFIX + 'v7';
 const ASSETS = [
   './',
   './index.html',

@@ -3,7 +3,9 @@
    KSZTAŁT proste kąty (promień 2–3 px) i cienkie linie zamiast cieni. Przyciski oceny, dni tygodnia
            i liczby są spięte w jedną ramkę, jak rubryki w formularzu. Kalendarz to siatka z linii.
    OBRAZ   zdjęcie zwierzęcia i rysunki w prostokątnej ramce, jak odbitki wklejone do zeszytu.
-   KOLOR   ciepły papier i brązowy atrament; pogoda dnia w kolorach słońca, terakoty i deszczu.
+   KOLOR   kremowy papier i atrament w kolorze głębokiej morskiej zieleni. Wieczorem (ciemny motyw)
+           morska zieleń z kremowym tekstem i morelowymi przyciskami. Pogoda dnia: słoneczne złoto,
+           koral i chabrowy deszcz; na kolorowym polu tekst jest zawsze ciemny.
    TYP     szeryf w tytułach, wersaliki z odstępami w etykietach, systemowy bezszeryf w treści.
    Jasny i ciemny motyw. */
 
@@ -12,17 +14,18 @@
   --paper: #FFFCF7;
   --soft: #F6EBDD;
   --soft-2: #FBE7DA;
-  --ink: #3D2B22;
-  --ink-2: #5A443A;
-  --muted: #7B6457;
-  --line: #EEE1D2;
-  --line-2: #DCC7B2;
-  --frame: #DCC7B2;   /* ramki kart, siatek i obrazów */
-  --field: #A28A76;   /* brzegi pól i przycisków: kontrast co najmniej 3:1 z papierem */
-  --accent: #9A5242;
-  --accent-ink: #FFF8F2;
-  --accent-soft: #F6E1D7;
-  --danger: #A2493B;
+  --ink: #1F3A3C;
+  --ink-2: #34504F;
+  --muted: #4F6865;
+  --line: #E8E3D9;
+  --line-2: #CDD8D2;
+  --frame: #CDD8D2;   /* ramki kart, siatek i obrazów */
+  --field: #74898A;   /* brzegi pól i przycisków: kontrast co najmniej 3:1 z papierem */
+  --accent: #1E6B67;
+  --accent-ink: #FFFCF7;
+  --accent-soft: #DDEEEA;
+  --danger: #B03A2E;
+  --tile-ink: #1F3A3C; /* tekst i ikony na kolorowym polu dnia */
 
   --sun: #F2C14E;
   --cloud: #FFFDF9;
@@ -40,47 +43,48 @@
   --muzzle: #ECE4DA;
 
   --r: 3px;
-  --shadow: 0 1px 2px rgb(61 43 34 / 0.05), 0 8px 24px rgb(61 43 34 / 0.07);
+  --shadow: 0 1px 2px rgb(31 58 60 / 0.05), 0 8px 24px rgb(31 58 60 / 0.07);
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, "Noto Serif", serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .12 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   color-scheme: light dark;
 }
 
-/* Ciemny motyw: ciepły karmel zamiast prawie czarnego brązu, żeby wieczorem nie było ponuro.
-   Tekst ma kontrast co najmniej 4,5:1 (WCAG AA) na każdej powierzchni. */
+/* Ciemny motyw: głęboka morska zieleń zamiast czerni i brązu, z kremowym tekstem, morelowymi
+   przyciskami i żywymi polami dni. Tekst ma kontrast co najmniej 4,5:1 (WCAG AA) na każdej powierzchni. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #4A372C;
-    --paper: #5D463A;
-    --soft: #6A4F40;
-    --soft-2: #734F43;
-    --ink: #FFF6EC;
-    --ink-2: #F6E7D8;
-    --muted: #E6CFBB;
-    --line: #6F5649;
-    --line-2: #957A69;
-    --frame: #7B6254;
-    --field: #B09989;
-    --accent: #FFC4A6;
-    --accent-ink: #3B2018;
-    --accent-soft: #845641;
-    --danger: #FFB9A6;
+    --bg: #1D4F52;
+    --paper: #285E61;
+    --soft: #24585B;    /* uwagi i nagłówki siatki: ciemniej niż karta, jak wpuszczone w kartkę */
+    --soft-2: #265A5C;
+    --ink: #FFF8EE;
+    --ink-2: #F2EBDF;
+    --muted: #CDE3E0;
+    --line: #3A6F72;
+    --line-2: #6FA0A2;
+    --frame: #4A7F82;
+    --field: #95C0C1;
+    --accent: #FFC4A2;
+    --accent-ink: #173133;
+    --accent-soft: #2F7579;
+    --danger: #FFBDBD;
+    --tile-ink: #173133;
 
-    --sun: #F2C65E;
-    --cloud: #F7EEE4;
-    --rain: #9DBCE0;
-    --good-t: #855F27;
-    --good-b: #E8B84F;
-    --meh-t: #7E5040;
-    --meh-b: #E7A385;
-    --bad-t: #4D5C76;
-    --bad-b: #93B2D8;
+    --sun: #F6CB5C;
+    --cloud: #F8F2E9;
+    --rain: #9FC4E8;
+    --good-t: #C99A2E;
+    --good-b: #FFE08A;
+    --meh-t: #D9826A;
+    --meh-b: #FFC2AA;
+    --bad-t: #7FA3D6;
+    --bad-b: #C4DAF5;
 
-    --wash-1: #715A33;
-    --wash-2: #775243;
-    --blanket: #684F43;
-    --muzzle: #9C8E80;
+    --wash-1: #C99A2E;
+    --wash-2: #D9826A;
+    --blanket: #2F6A6D;
+    --muzzle: #A9B9B6;
 
     --shadow: 0 1px 2px rgb(0 0 0 / 0.22), 0 8px 24px rgb(0 0 0 / 0.18);
     --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .9 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -105,7 +109,7 @@ body {
 body.no-tabs { padding-bottom: 32px; }
 @media (prefers-color-scheme: dark) {
   /* Ciepła poświata u góry ekranu, jak od lampki. */
-  body { background-image: radial-gradient(120% 60% at 50% 0%, rgb(255 190 130 / 0.16), transparent 70%), var(--grain); }
+  body { background-image: radial-gradient(120% 60% at 50% 0%, rgb(255 220 170 / 0.10), transparent 70%), var(--grain); }
 }
 
 main {
@@ -223,7 +227,7 @@ hr.rule { border: 0; height: 1px; background: var(--frame); margin: 4px 0; width
   border-radius: 2px;
   background: var(--wash-1);
   box-shadow: inset 0 0 0 3px var(--paper);
-  color: var(--ink-2);
+  color: var(--tile-ink);
   display: grid; place-items: center;
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 1px; }
@@ -373,6 +377,13 @@ details.explain .prose { margin-top: 8px; }
 .r-good { background: var(--good-t) !important; }
 .r-meh  { background: var(--meh-t) !important; }
 .r-bad  { background: var(--bad-t) !important; }
+/* Na kolorowym polu dnia tekst, ikony i ramka dzisiejszego dnia mają ciemny atrament, w obu motywach. */
+.r-good, .r-meh, .r-bad, .rate[aria-pressed="true"],
+.tile.t-good, .tile.t-meh, .tile.t-bad,
+.seg input:checked + span, .todo li.done > .i {
+  --ink: var(--tile-ink); --ink-2: var(--tile-ink); --muted: var(--tile-ink);
+  color: var(--ink);
+}
 
 .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cal-head h2 { font-size: 1.35rem; }
@@ -412,6 +423,7 @@ details.explain .prose { margin-top: 8px; }
 .day.today { box-shadow: inset 0 0 0 2px var(--ink); }
 /* Dzień ze słowem ma zagięty róg w kolorze akcentu. */
 .day .note-dot { position: absolute; top: 0; right: 0; width: 0; height: 0; border-style: solid; border-width: 0 11px 11px 0; border-color: transparent var(--accent) transparent transparent; opacity: 1 !important; }
+.r-good .note-dot, .r-meh .note-dot, .r-bad .note-dot { border-right-color: var(--ink); }
 .cal.mini .day { aspect-ratio: 1; }
 .cal.mini .day .n { font-size: 0.68rem; }
 .cal.mini .day .w { width: 20px; height: 20px; }
@@ -440,6 +452,12 @@ details.explain .prose { margin-top: 8px; }
 .tile.t-good { background: color-mix(in srgb, var(--good-t) 55%, var(--paper)); }
 .tile.t-meh { background: color-mix(in srgb, var(--meh-t) 55%, var(--paper)); }
 .tile.t-bad { background: color-mix(in srgb, var(--bad-t) 55%, var(--paper)); }
+@media (prefers-color-scheme: dark) {
+  /* Na morskim tle mieszanka z papierem dałaby błotny kolor, więc pola mają pełną barwę dnia. */
+  .tile.t-good { background: var(--good-t); }
+  .tile.t-meh { background: var(--meh-t); }
+  .tile.t-bad { background: var(--bad-t); }
+}
 
 .notes { list-style: none; margin: 0; padding: 0; }
 .notes li + li { border-top: 1px solid var(--line); }
@@ -600,7 +618,7 @@ dialog.sheet {
 }
 dialog.sheet[open] { animation: sheet-up 0.28s ease both; }
 @keyframes sheet-up { from { transform: translateY(40px); opacity: 0.4; } to { transform: none; opacity: 1; } }
-dialog.sheet::backdrop { background: rgb(40 28 22 / 0.45); }
+dialog.sheet::backdrop { background: rgb(14 34 36 / 0.5); }
 dialog.sheet .grab { width: 40px; height: 3px; background: var(--line-2); margin: 0 auto 6px; }
 dialog.sheet h2::first-letter { text-transform: uppercase; }
 dialog.sheet .row { justify-content: space-between; }
@@ -613,36 +631,36 @@ dialog.sheet .row { justify-content: space-between; }
 .print-actions { display: flex; gap: 10px; }
 .print-actions .btn { flex: 1; }
 .sheet-page {
-  background: #fff; color: #1c1410;
+  background: #fff; color: #172526;
   border-radius: 2px; box-shadow: var(--shadow);
   padding: 22px 20px;
   font-size: 0.85rem; line-height: 1.4;
   display: flex; flex-direction: column; gap: 12px;
 }
-.sheet-page h1 { font-size: 1.35rem; color: #1c1410; }
-.sheet-page h2 { font-size: 1rem; color: #1c1410; margin-top: 6px; border-bottom: 1px solid #c9b8a8; padding-bottom: 3px; }
+.sheet-page h1 { font-size: 1.35rem; color: #172526; }
+.sheet-page h2 { font-size: 1rem; color: #172526; margin-top: 6px; border-bottom: 1px solid #b9c7c4; padding-bottom: 3px; }
 .sheet-page .head { display: flex; gap: 14px; align-items: center; }
-.sheet-page .head img { width: 64px; height: 64px; border-radius: 2px; object-fit: cover; flex: none; border: 1px solid #c9b8a8; padding: 2px; background: #fff; }
-.sheet-page .meta { color: #5a4a40; }
-.sheet-page .note { color: #3d2b22; font-style: italic; font-family: var(--serif); }
+.sheet-page .head img { width: 64px; height: 64px; border-radius: 2px; object-fit: cover; flex: none; border: 1px solid #b9c7c4; padding: 2px; background: #fff; }
+.sheet-page .meta { color: #475958; }
+.sheet-page .note { color: #2a3c3d; font-style: italic; font-family: var(--serif); }
 .sheet-page table { font-size: 0.8rem; }
-.sheet-page th, .sheet-page td { border-bottom: 1px solid #e6dbd0; padding: 3px 5px; color: #1c1410; }
-.sheet-page thead th { color: #5a4a40; border-bottom-color: #c9b8a8; }
+.sheet-page th, .sheet-page td { border-bottom: 1px solid #dde5e2; padding: 3px 5px; color: #172526; }
+.sheet-page thead th { color: #475958; border-bottom-color: #b9c7c4; }
 .sheet-page .num { text-align: right; font-variant-numeric: tabular-nums; }
 .sheet-page .dl td, .sheet-page .dl th { text-align: left; }
 .sheet-page .dl .o { white-space: nowrap; }
 .sheet-page .dl .o .w { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; margin-right: 4px; }
-.sheet-page .w .w-ray, .sheet-page .w .w-sun, .sheet-page .w .w-cloud { stroke: #1c1410; }
+.sheet-page .w .w-ray, .sheet-page .w .w-sun, .sheet-page .w .w-cloud { stroke: #172526; }
 .sheet-page .w .w-sun { fill: #F2C14E; }
 .sheet-page .w .w-cloud { fill: #fff; }
 .sheet-page .w .w-rain { fill: #A9C2DE; }
-.sheet-page .wk { color: #7a6a60; }
-.sheet-page .pre { color: #a89a90; }
-.sheet-page td.yes { color: #1c1410; }
+.sheet-page .wk { color: #5f7170; }
+.sheet-page .pre { color: #97a5a3; }
+.sheet-page td.yes { color: #172526; }
 .sheet-page td.yes::before { background: #c9962e; }
-.sheet-page td.no { color: #6a5a50; }
+.sheet-page td.no { color: #586867; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.lines div { border-bottom: 1px solid #c9b8a8; height: 26px; }
+.lines div { border-bottom: 1px solid #b9c7c4; height: 26px; }
 @media (max-width: 420px) { .two-col { grid-template-columns: 1fr; } }
 
 @media print {
