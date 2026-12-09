@@ -19,7 +19,11 @@ const MONTHS_LOC = ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu',
 const WD_FULL = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
 const WD_SHORT = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So'];
 const WD_HEAD = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
-const DISCLAIMER = 'Notatki do rozmowy z weterynarzem. Diagnozę stawia lekarz.';
+const PURPOSE = 'Notatki do rozmowy z weterynarzem.';
+// „Diagnozę stawia lekarz” stoi osobno: podświetlona plakietka w bezszeryfowym kroju, z ikoną stetoskopu.
+// Zapisane jednym ciągiem obok PURPOSE oba zdania czytałyby się jak zestawienie „A, nie B”.
+const vetNote = (cls = '') => `<p class="vet-note ${cls}">${ICON.stetho}<span>Diagnozę stawia lekarz</span></p>`;
+const disclaimer = () => `<div class="disclaimer"><p class="footnote">${PURPOSE}</p>${vetNote()}</div>`;
 const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const PHOTO_MAX = 640;
 
@@ -593,7 +597,8 @@ function renderWitaj() {
         <p class="kicker">Dziennik dobrych i złych dni</p>
         <h1 lang="en" style="font-size:2.3rem">Sunny Spot</h1>
       </div>
-      <p class="lead"><em>${DISCLAIMER}</em></p>
+      <p class="lead"><em>${PURPOSE}</em></p>
+      ${vetNote()}
     </header>
     <div class="prose center">
       <p>Opieka nad starym albo chorym zwierzęciem jest trudna. Dni zlewają się ze sobą, a jeden zły wieczór potrafi przesłonić cały spokojny tydzień.</p>
@@ -725,7 +730,7 @@ function renderDzis() {
       <p class="muted small">Stuknij dzień, żeby dodać albo zmienić wpis. Cały miesiąc jest w zakładce Kalendarz.</p>
     </section>
 
-    <p class="footnote">${DISCLAIMER}</p>`;
+    ${disclaimer()}`;
 
   mountRater($('.rater-slot', el), k, { onChange: () => { $('.week-slot', el).innerHTML = weekStrip(t); } });
 }
@@ -928,7 +933,8 @@ function renderWiecej() {
 
     <section class="soft" id="o-aplikacji">
       <h2 class="h3">O aplikacji</h2>
-      <p>${DISCLAIMER} Aplikacja pokazuje wyłącznie twoje wpisy, bez progów i punktów. Decyzje o leczeniu i o pożegnaniu należą do ciebie i do weterynarza.</p>
+      <p>Sunny Spot zbiera notatki do rozmowy z weterynarzem. Pokazuje wyłącznie twoje wpisy, bez progów i punktów.</p>
+      ${vetNote('left')}
       <p class="hint">Działa bez internetu i bez zakładania konta.</p>
       <button type="button" class="btn danger" data-action="wipe">Usuń wszystkie notatki z telefonu</button>
     </section>`;
@@ -1011,7 +1017,7 @@ function renderPomoc() {
       </div></details>
     </div>
 
-    <p class="footnote">${DISCLAIMER}</p>`;
+    ${disclaimer()}`;
 }
 
 /* ---------- Strona dla weterynarza ---------- */

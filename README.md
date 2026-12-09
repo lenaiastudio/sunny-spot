@@ -4,7 +4,7 @@ Dziennik dobrych i złych dni dla opiekuna starego lub nieuleczalnie chorego psa
 Opiekun co wieczór zaznacza, jaki był dzień. Po miesiącu ma zapis, z którym łatwiej rozmawiać
 z weterynarzem i z rodziną.
 
-Notatki do rozmowy z weterynarzem. Diagnozę stawia lekarz.
+> Diagnozę stawia lekarz.
 
 Aplikacja: https://lenaiastudio.github.io/sunny-spot/
 
@@ -38,7 +38,7 @@ Wszystkie ścieżki są względne, więc aplikacja działa także w podkatalogu.
 
 ### Aktualizacje
 
-Po każdej zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v2'`).
+Po każdej zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v3'`).
 Telefony, które mają aplikację, pobiorą nową wersję przy kolejnym otwarciu, a pokażą ją po następnym.
 Service worker usuwa wyłącznie własne stare kopie (przedrostek `sunny-spot-`), bo inne aplikacje spod adresu
 `lenaiastudio.github.io` korzystają ze wspólnej pamięci podręcznej. Kopie ze starej nazwy (`dobre-dni-`) zostają,
@@ -111,6 +111,9 @@ Decyzje projektowe:
 - **Prosty, ludzki język.** Teksty nie używają zaimków wskazujących („to”, „ta”, „ten”, „tym”), zestawień
   w rodzaju „nie A, tylko B” ani zwrotów typowych dla czatbotów („Warto…”, „Pamiętaj…”, „Nie musisz…”,
   nagłówków z dwukropkiem). Zdania mówią wprost, co się dzieje i co zrobić.
+- **Osobna plakietka „Diagnozę stawia lekarz”.** Dwa krótkie zdania postawione obok siebie też potrafią brzmieć
+  jak zestawienie „A, nie B”. Dlatego pod opisem „Notatki do rozmowy z weterynarzem” zdanie o diagnozie stoi
+  w osobnym wierszu, w bezszeryfowym kroju, z ikoną stetoskopu, na podświetlonym tle bez ramki (`.vet-note`).
 - **Bez wykrzykników, gamifikacji i infantylnych obrazków.** Ilustracje mają spokojną kreskę i ciepłą, pogodną
   akwarelę. Przedstawiają starego psa z siwym pyskiem i rudego kota, oba ze spokojną albo zadowoloną miną.
   Opiekun kota widzi kota, opiekun psa widzi psa.
