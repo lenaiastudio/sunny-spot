@@ -18,7 +18,8 @@ Do grudnia 2026 aplikacja nazywała się „Dobre dni, złe dni” (opis przepro
 | `index.html` | szkielet strony, dolna nawigacja, arkusz edycji dnia |
 | `styles.css` | wygląd (jasny i ciemny motyw, styl wydruku A4) |
 | `art.js` | rysunki psa i kota, ikony pogody i ikony interfejsu (SVG) |
-| `app.js` | cała logika: powitanie, profil ze zdjęciem, oceny, kalendarz, podsumowanie, przegląd tygodnia, pomoc, wydruk, .ics, kopia JSON |
+| `wiedza.js` | treść ekranu „Na co patrzeć”: objawy do zaznaczania, znane choroby, obszary obserwacji, źródła |
+| `app.js` | cała logika: powitanie, profil ze zdjęciem, wiekiem i chorobami, oceny z objawami, kalendarz, podsumowanie, przegląd tygodnia, „Na co patrzeć”, pomoc, wydruk, .ics, kopia JSON |
 | `sw.js` | service worker, działanie offline |
 | `manifest.webmanifest` | instalacja jako aplikacja na telefonie |
 | `icons/` | ikony (SVG i PNG) |
@@ -38,7 +39,7 @@ Wszystkie ścieżki są względne, więc aplikacja działa także w podkatalogu.
 
 ### Aktualizacje
 
-Po każdej zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v4'`).
+Po każdej zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v5'`).
 Telefony, które mają aplikację, pobiorą nową wersję przy kolejnym otwarciu, a pokażą ją po następnym.
 Nowa wersja pobiera pliki prosto z serwera (`cache: 'reload'`), z pominięciem pamięci HTTP przeglądarki,
 bo GitHub Pages pozwala trzymać pliki 10 minut.
@@ -77,17 +78,26 @@ Format pliku kopii:
 ```json
 {
   "version": 1,
-  "pet": { "name": "Burek", "species": "pies", "loves": ["spacer wokół bloku", "..."], "photo": "data:image/jpeg;base64,..." },
-  "days": { "2026-12-08": { "r": "good", "note": "apetyt" } },
+  "pet": {
+    "name": "Burek", "species": "pies", "loves": ["spacer wokół bloku", "..."], "photo": "data:image/jpeg;base64,...",
+    "born": "2013-12", "conds": ["serce", "nerki"], "condOther": "choroba wątroby"
+  },
+  "days": {
+    "2026-12-08": { "r": "good", "note": "apetyt" },
+    "2026-12-09": { "r": "meh", "note": "", "s": ["kaszel", "mocz"], "srr": 26 }
+  },
   "reviews": { "2026-12-07": { "items": [{ "t": "spacer wokół bloku", "v": true }] } },
   "reminder": "20:00",
   "created": "2026-11-01",
   "lastExport": "2026-12-08T15:02:08.000Z",
-  "ui": { "firstStepsHidden": false, "reminderAdded": true, "backupNudgeAt": null }
+  "ui": { "firstStepsHidden": false, "reminderAdded": true, "backupNudgeAt": null, "profileNudgeHidden": false }
 }
 ```
 
 Pole `r` przyjmuje wartości `good`, `meh` albo `bad`. Klucze w `reviews` oznaczają daty poniedziałków.
+Wiek leży w `born` jako przybliżony miesiąc urodzenia, wyliczony z wieku wpisanego w profilu, więc z czasem rośnie sam.
+`conds` zawiera identyfikatory chorób z `CONDITIONS` w `wiedza.js`, `s` identyfikatory objawów z `SIGNS`,
+a `srr` liczbę oddechów na minutę we śnie. Starsze kopie bez tych pól wczytują się bez zmian.
 Zdjęcie jest zmniejszane w telefonie do 640 px (JPEG) i zapisywane razem z notatkami, więc trafia też do kopii.
 
 ## Przypomnienie wieczorne
@@ -106,6 +116,22 @@ Decyzje projektowe:
   a wydruk czarno-biały jest czytelny.
 - **Żadnych werdyktów.** Aplikacja nie ma progów ani punktacji. Podsumowanie pokazuje liczby dni.
   Pomoc mówi wprost, że decyzję podejmuje się razem z weterynarzem.
+- **Wiek i znane choroby w profilu.** Wiek wpisuje się w przybliżeniu, w latach. Choroby wybiera się z listy
+  (inna dla psa i dla kota) albo wpisuje w polu „Inne”. Wiek i choroby trafiają na stronę dla weterynarza.
+- **Objawy przy wpisie dnia.** Pod polem na słowo jest zwinięta lista „Zauważone objawy”: dwanaście objawów
+  ogólnych i objawy dopasowane do chorób z profilu. Przy chorobie serca i przy astmie u kota dochodzi pole
+  na liczbę oddechów na minutę we śnie. Ocena dnia nadal zajmuje jedno stuknięcie. Objawy zaznacza się
+  w razie potrzeby. Strona dla weterynarza pokazuje, ile dni wystąpił każdy objaw i kiedy.
+- **Opis ocen.** Opis dobrego, słabszego i złego dnia idzie za skalą HHHHHMM i materiałami Ohio State
+  University, bo wytyczne nie definiują dobrego i złego dnia. Ból i duszność ważą w nim najwięcej. Punktem
+  odniesienia jest zwykłe zachowanie zwierzęcia.
+- **„Na co patrzeć” z wytycznych.** Ekran streszcza wytyczne weterynaryjne (AAHA, IAAHPC, AAFP, ACVIM, IRIS,
+  IVETF, iCatCare), badania i materiały dla opiekunów z wydziałów weterynarii i organizacji weterynaryjnych.
+  Zawiera opis oceny dnia ze wskazówkami, osiem obszarów obserwacji na co dzień, osobne listy przy chorobach
+  z profilu, objawy wymagające telefonu od razu i zmiany typowe dla starszego wieku. Pod każdą kartą stoi linia
+  „Według …”. Na dole jest pełna lista źródeł z odnośnikami, sprawdzonymi w grudniu 2026 roku. Liczby pojawiają
+  się tylko za źródłem. Liczbę oddechów, przy której trzeba dzwonić, ustala weterynarz. Skal z punktami
+  (HHHHHMM, Lap of Love) aplikacja nie przenosi.
 - **Bez poczucia winy.** Przy brakującym wpisie z wczoraj pojawia się zdanie „Brakuje wpisu z wczoraj.
   Możesz go dodać teraz.” Każdy wpis można zmienić.
 - **Tekst neutralny płciowo.** Teksty omijają formy „zapomniałaś/zapomniałeś” i używają czasu teraźniejszego,

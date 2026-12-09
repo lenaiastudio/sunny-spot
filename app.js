@@ -13,7 +13,10 @@ const RATINGS = [
   { id: 'bad', label: 'Zły', many: 'złe' },
 ];
 const R = Object.fromEntries(RATINGS.map(r => [r.id, r]));
-const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+// Objawy i choroby opisuje wiedza.js.
+const SIGN = Object.fromEntries(SIGNS.map(s => [s.id, s]));
+const COND = Object.fromEntries(CONDITIONS.map(c => [c.id, c]));
+const MONTHS =['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
 const MONTHS_LOC = ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu', 'lipcu', 'sierpniu', 'wrześniu', 'październiku', 'listopadzie', 'grudniu'];
 const WD_FULL = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
@@ -27,11 +30,13 @@ const disclaimer = () => `<div class="disclaimer"><p class="footnote">${PURPOSE}
 const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const PHOTO_MAX = 640;
 
+// Wytyczne nie definiują dobrego i złego dnia. Opis idzie za skalą HHHHHMM i Ohio State University: ból i duszność
+// ważą najwięcej, a punktem odniesienia jest zwykłe zachowanie zwierzęcia. Wskazówki i źródła są w wiedza.js (RATE_TIPS).
 const HOW_TO_RATE = `
-  <p><strong>Dobry</strong> dzień przypomina dawne dni. Zwierzę je z apetytem i chętnie obserwuje, co się dzieje w domu.</p>
-  <p><strong>Taki sobie</strong> dzień jest trochę słabszy niż zwykle, na przykład z mniejszym apetytem albo z większą sennością.</p>
-  <p>W <strong>złym</strong> dniu przeważają trudne chwile. Widać ból albo niepokój, zwierzę nie chce jeść, ma kłopot z oddychaniem, wstawaniem albo załatwianiem się.</p>
-  <p>Wystarczy pierwsze odczucie. Wpis da się później zmienić.</p>`;
+  <p>W <strong>dobrym</strong> dniu zwierzę je chętnie i porusza się bez wyraźnego bólu. Choć przez chwilę cieszy się czymś z listy ulubionych rzeczy.</p>
+  <p><strong>Taki sobie</strong> dzień jest słabszy niż zwykle. Zwierzę na przykład je mniej albo więcej śpi. Ulubione rzeczy zdarzają się rzadziej.</p>
+  <p>W <strong>złym</strong> dniu przeważają trudne chwile, na przykład ból, duszność, wymioty albo silny niepokój. Zwierzę nie chce jeść albo nie może się wygodnie ułożyć. Silny ból albo duszność wystarczą, żeby uznać dzień za zły.</p>
+  <p>Punktem odniesienia jest zwykłe zachowanie twojego zwierzęcia. Wystarczy pierwsze odczucie. Wpis da się później zmienić.</p>`;
 
 /* ---------- Narzędzia ---------- */
 
@@ -60,6 +65,38 @@ function rangeKeys(end, n) {
   return out;
 }
 const dayWord = n => (n === 1 ? 'dzień' : 'dni');
+// Odmiana po liczebniku: 1 rok, 2 lata, 5 lat, 22 lata.
+const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
+
+/* ---------- Wiek, choroby i objawy ---------- */
+
+// Wiek leży w danych jako przybliżony miesiąc urodzenia (born: 'RRRR-MM'), więc z czasem rośnie sam.
+const BORN_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+function ageOf(pet) {
+  if (!pet || !pet.born) return null;
+  const [y, m] = pet.born.split('-').map(Number), t = today();
+  return Math.max(0, Math.floor(((t.getFullYear() - y) * 12 + t.getMonth() + 1 - m) / 12));
+}
+const ageWord = n => plural(n, 'rok', 'lata', 'lat');
+const ageText = n => (n === 0 ? 'mniej niż rok' : `${n} ${ageWord(n)}`);
+const bornFromAge = n => { const t = today(); return `${t.getFullYear() - n}-${pad(t.getMonth() + 1)}`; };
+
+// Część objawów i chorób ma inną nazwę u psa i u kota (pola pies, kot), część dotyczy jednego gatunku (only).
+const forSpecies = (x, species) => !x.only || x.only === species;
+const nameFor = (x, species) => (species === 'kot' ? x.kot : x.pies) || x.label;
+const signLabel = (id, species = state.pet && state.pet.species) => nameFor(SIGN[id], species);
+const condLabel = (id, species = state.pet && state.pet.species) => nameFor(COND[id], species);
+const condsFor = species => CONDITIONS.filter(c => forSpecies(c, species));
+/** Objawy do zaznaczenia przy wpisie: stała lista i objawy chorób z profilu. */
+function signsFor(pet) {
+  const ids = [...BASE_SIGNS];
+  for (const c of pet.conds) for (const id of COND[c].signs) if (!ids.includes(id)) ids.push(id);
+  return ids.filter(id => forSpecies(SIGN[id], pet.species));
+}
+// Pole na oddechy we śnie: przy chorobie serca, a przy chorobach dróg oddechowych tylko u kota (measureFor).
+const measuresBreaths = (c, species) => c.measure === 'srr' && (!c.measureFor || !species || c.measureFor === species);
+const tracksBreaths = pet => pet.conds.some(c => measuresBreaths(COND[c], pet.species));
+const breathWord = n => plural(n, 'oddech', 'oddechy', 'oddechów');
 
 /* ---------- Telefon i przeglądarka ---------- */
 
@@ -81,7 +118,7 @@ function blank() {
     reminder: '20:00',
     lastExport: null,
     created: keyOf(today()),
-    ui: { firstStepsHidden: false, reminderAdded: false, backupNudgeAt: null },
+    ui: { firstStepsHidden: false, reminderAdded: false, backupNudgeAt: null, profileNudgeHidden: false },
   };
 }
 
@@ -89,16 +126,25 @@ function validate(s) {
   if (!s || typeof s !== 'object' || s.version !== 1 || typeof s.days !== 'object' || s.days === null) return null;
   const out = blank();
   if (s.pet && typeof s.pet.name === 'string' && s.pet.name.trim()) {
-    const photo = s.pet.photo;
+    const photo = s.pet.photo, born = s.pet.born;
+    const species = s.pet.species === 'kot' ? 'kot' : 'pies';
     out.pet = {
       name: s.pet.name.trim().slice(0, 40),
-      species: s.pet.species === 'kot' ? 'kot' : 'pies',
+      species,
       loves: Array.isArray(s.pet.loves) ? s.pet.loves.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 60)).slice(0, 5) : [],
       photo: typeof photo === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(photo) && photo.length < 2500000 ? photo : null,
+      born: typeof born === 'string' && BORN_RE.test(born) && born >= '1980-01' && born <= keyOf(today()).slice(0, 7) ? born : null,
+      conds: Array.isArray(s.pet.conds) ? [...new Set(s.pet.conds.filter(id => COND[id] && forSpecies(COND[id], species)))] : [],
+      condOther: typeof s.pet.condOther === 'string' ? s.pet.condOther.trim().slice(0, 80) : '',
     };
   }
   for (const [k, v] of Object.entries(s.days)) {
-    if (KEY_RE.test(k) && v && R[v.r]) out.days[k] = { r: v.r, note: typeof v.note === 'string' ? v.note.slice(0, 30) : '' };
+    if (!KEY_RE.test(k) || !v || !R[v.r]) continue;
+    const e = { r: v.r, note: typeof v.note === 'string' ? v.note.slice(0, 30) : '' };
+    const signs = Array.isArray(v.s) ? [...new Set(v.s.filter(id => SIGN[id]))] : [];
+    if (signs.length) e.s = signs;
+    if (Number.isInteger(v.srr) && v.srr >= 4 && v.srr <= 150) e.srr = v.srr;
+    out.days[k] = e;
   }
   for (const [k, v] of Object.entries(s.reviews || {})) {
     if (KEY_RE.test(k) && v && Array.isArray(v.items)) {
@@ -113,6 +159,7 @@ function validate(s) {
   if (s.ui && typeof s.ui === 'object') {
     out.ui.firstStepsHidden = s.ui.firstStepsHidden === true;
     out.ui.reminderAdded = s.ui.reminderAdded === true;
+    out.ui.profileNudgeHidden = s.ui.profileNudgeHidden === true;
     if (typeof s.ui.backupNudgeAt === 'string') out.ui.backupNudgeAt = s.ui.backupNudgeAt;
   }
   return out;
@@ -175,8 +222,8 @@ let state = load();
 
 /* ---------- Nawigacja ---------- */
 
-const VIEWS = ['witaj', 'start', 'dzis', 'kalendarz', 'podsumowanie', 'tydzien', 'wiecej', 'pomoc', 'druk'];
-const TAB_OF = { dzis: 'dzis', kalendarz: 'kalendarz', podsumowanie: 'podsumowanie', tydzien: 'podsumowanie', wiecej: 'wiecej', pomoc: 'wiecej' };
+const VIEWS = ['witaj', 'start', 'dzis', 'kalendarz', 'podsumowanie', 'tydzien', 'wiecej', 'wiedza', 'pomoc', 'druk'];
+const TAB_OF = { dzis: 'dzis', kalendarz: 'kalendarz', podsumowanie: 'podsumowanie', tydzien: 'podsumowanie', wiecej: 'wiecej', wiedza: 'wiecej', pomoc: 'wiecej' };
 const ALIASES = { bilans: 'podsumowanie' };
 let currentView = null;
 let previousView = null;
@@ -189,7 +236,7 @@ function parseHash() {
 function route() {
   if (dialog.open) { dialogKey = null; dialog.close(); }
   let { v, sub } = parseHash();
-  if (!state.pet) { if (v !== 'start' && v !== 'pomoc') v = 'witaj'; }
+  if (!state.pet) { if (!['start', 'pomoc', 'wiedza'].includes(v)) v = 'witaj'; }
   else if (!VIEWS.includes(v) || v === 'witaj' || v === 'start') v = 'dzis';
 
   for (const id of VIEWS) $('#view-' + id).hidden = id !== v;
@@ -212,7 +259,9 @@ function route() {
   if (sub) {
     const target = document.getElementById(sub);
     if (target) {
-      if (target.tagName === 'DETAILS') target.open = true;
+      // Cel w zwiniętej części (pytanie w Pomocy, choroba spoza profilu) najpierw się rozwija.
+      const det = target.closest('details');
+      if (det) det.open = true;
       requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
     }
   }
@@ -251,6 +300,7 @@ function mountRater(slot, k, { onChange, inDialog } = {}) {
           placeholder="np. apetyt albo spacer" value="${esc(d ? d.note : '')}">
       </label>
       <div class="chips" aria-label="Ostatnio użyte słowa"></div>
+      ${signsHTML(k)}
     </div>
     <p class="saved" aria-live="polite"></p>`;
 
@@ -258,6 +308,8 @@ function mountRater(slot, k, { onChange, inDialog } = {}) {
   const msg = $('.saved', slot);
   const wrap = $('.note-wrap', slot);
   const chips = $('.chips', slot);
+  const count = $('.signs .count', slot);
+  const breaths = $('[name="srr"]', slot);
 
   const drawChips = () => {
     const cur = state.days[k] ? state.days[k].note.toLowerCase() : '';
@@ -266,10 +318,15 @@ function mountRater(slot, k, { onChange, inDialog } = {}) {
     chips.hidden = !list.length;
   };
   drawChips();
+  const drawCount = () => {
+    const n = signCount(state.days[k]);
+    count.textContent = n;
+    count.hidden = !n;
+  };
 
   slot.querySelectorAll('.rate').forEach(btn => btn.addEventListener('click', () => {
     const prev = state.days[k];
-    state.days[k] = { r: btn.dataset.r, note: prev ? prev.note : '' };
+    state.days[k] = prev ? { ...prev, r: btn.dataset.r } : { r: btn.dataset.r, note: '' };
     if (!save()) { if (prev) state.days[k] = prev; else delete state.days[k]; return; }
     slot.querySelectorAll('.rate').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
     wrap.hidden = false;
@@ -301,6 +358,68 @@ function mountRater(slot, k, { onChange, inDialog } = {}) {
     drawChips();
     if (onChange) onChange();
   });
+
+  slot.querySelectorAll('.sign').forEach(b => b.addEventListener('click', () => {
+    const e = state.days[k];
+    if (!e) return;
+    const prev = e.s;
+    const set = new Set(e.s || []);
+    if (set.has(b.dataset.s)) set.delete(b.dataset.s); else set.add(b.dataset.s);
+    if (set.size) e.s = [...set]; else delete e.s;
+    if (!save()) { if (prev) e.s = prev; else delete e.s; return; }
+    b.setAttribute('aria-pressed', String(set.has(b.dataset.s)));
+    drawCount();
+    msg.textContent = 'Zapisane.';
+    if (onChange) onChange();
+  }));
+
+  if (breaths) {
+    breaths.addEventListener('change', () => {
+      const e = state.days[k];
+      if (!e) return;
+      const v = breaths.value.trim();
+      const n = Math.round(Number(v));
+      if (v && !(n >= 4 && n <= 150)) { msg.textContent = 'Wpisz liczbę oddechów na minutę, na przykład 24.'; return; }
+      if (v) e.srr = n; else delete e.srr;
+      if (!save()) return;
+      drawCount();
+      msg.textContent = v ? 'Oddechy zapisane.' : 'Pomiar usunięty.';
+      if (onChange) onChange();
+    });
+    breaths.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); breaths.blur(); }
+    });
+  }
+}
+
+const signCount = e => (e ? (e.s ? e.s.length : 0) + (e.srr ? 1 : 0) : 0);
+
+// Zauważone objawy pod polem na słowo. Lista zależy od chorób w profilu. Objaw zaznaczony
+// wcześniej zostaje na liście nawet po zmianie profilu, żeby dało się go odznaczyć.
+function signsHTML(k) {
+  const pet = state.pet, e = state.days[k];
+  const chosen = (e && e.s) || [];
+  const base = BASE_SIGNS.filter(id => forSpecies(SIGN[id], pet.species));
+  const extra = signsFor(pet).filter(id => !base.includes(id));
+  for (const id of chosen) if (!base.includes(id) && !extra.includes(id)) extra.push(id);
+  const n = signCount(e);
+  const withBreaths = tracksBreaths(pet) || !!(e && e.srr);
+  const list = (ids, label) => `<div class="sign-list" role="group" aria-label="${label}">
+    ${ids.map(id => `<button type="button" class="sign toggle" data-s="${id}" aria-pressed="${chosen.includes(id)}"><span class="box" aria-hidden="true">${ICON.check}</span>${esc(signLabel(id))}</button>`).join('')}
+  </div>`;
+  return `<details class="signs"${n ? ' open' : ''}>
+    <summary><span>Zauważone objawy</span><span class="count"${n ? '' : ' hidden'}>${n}</span></summary>
+    <div class="signs-body">
+      <p class="hint">Stuknij objaw, jeśli się pojawił. Drugie stuknięcie usuwa zaznaczenie.</p>
+      ${list(base, 'Objawy ogólne')}
+      ${extra.length ? `<p class="sign-group">Przy chorobach z profilu</p>${list(extra, 'Objawy przy chorobach z profilu')}` : ''}
+      ${withBreaths ? `
+      <label class="field breaths"><span class="label">Oddechy na minutę we śnie</span>
+        <input type="number" name="srr" inputmode="numeric" min="4" max="150" step="1" autocomplete="off" placeholder="np. 24" value="${e && e.srr ? e.srr : ''}"></label>
+      <p class="hint"><a href="#wiedza/oddechy">Jak liczyć oddechy we śnie</a></p>` : ''}
+      <p class="hint"><a href="#wiedza">Na co patrzeć</a></p>
+    </div>
+  </details>`;
 }
 
 /* ---------- Okno dnia ---------- */
@@ -340,10 +459,19 @@ function avatarHTML(pet, cls = '') {
   return `<div class="avatar ${cls}">${pet && pet.photo ? `<img src="${pet.photo}" alt="">` : ICON.paw}</div>`;
 }
 
+/** Słowo, objawy i oddechy z wpisu, w kolejności do odczytania. */
+function entryExtras(e) {
+  if (!e) return [];
+  const out = e.note ? [e.note] : [];
+  for (const id of e.s || []) out.push(signLabel(id).toLowerCase());
+  if (e.srr) out.push(`${e.srr} ${breathWord(e.srr)} na minutę we śnie`);
+  return out;
+}
+
 function dayLabel(k, start, tk) {
   const d = parseKey(k), e = state.days[k];
   const what = k > tk ? 'jeszcze nie było' : e ? R[e.r].label.toLowerCase() : k < start ? 'przed rozpoczęciem notatek' : 'bez wpisu';
-  return `${fmtLong(d)}: ${what}${e && e.note ? ', ' + e.note : ''}`;
+  return [`${fmtLong(d)}: ${what}`, ...entryExtras(e)].join(', ');
 }
 
 function dayCell(k, start, tk) {
@@ -351,7 +479,7 @@ function dayCell(k, start, tk) {
   const future = k > tk, pre = !e && k < start;
   const cls = ['day', e ? 'r-' + e.r : '', future ? 'future' : '', pre ? 'pre' : '', k === tk ? 'today' : ''].join(' ');
   return `<button type="button" class="${cls}" data-open-day="${k}" ${future ? 'disabled' : ''} aria-label="${esc(dayLabel(k, start, tk))}"${k === tk ? ' aria-current="date"' : ''}>
-    <span class="n" aria-hidden="true">${d.getDate()}</span>${e ? W[e.r] : ''}${e && e.note ? '<span class="note-dot" aria-hidden="true"></span>' : ''}</button>`;
+    <span class="n" aria-hidden="true">${d.getDate()}</span>${e ? W[e.r] : ''}${entryExtras(e).length ? '<span class="note-dot" aria-hidden="true"></span>' : ''}</button>`;
 }
 
 function weekStrip(end) {
@@ -454,10 +582,16 @@ function reminderHelp() {
 
 /* ---------- Formularz profilu ---------- */
 
+function condTagsHTML(species, chosen) {
+  return condsFor(species).map(c => `<label class="tag"><input type="checkbox" name="cond" value="${c.id}" ${chosen.includes(c.id) ? 'checked' : ''}>
+    <span class="toggle"><span class="box" aria-hidden="true">${ICON.check}</span>${esc(condLabel(c.id, species))}</span></label>`).join('');
+}
+
 function profileFormHTML(pet, submitLabel) {
   const loves = (pet ? pet.loves : []).concat(['', '', '', '', '']).slice(0, 5);
   const ph = ['np. spacer wokół bloku', 'np. witanie przy drzwiach', 'np. kawałek sera', 'np. drzemka na słońcu', 'np. zabawa piłką'];
   const isCat = pet && pet.species === 'kot';
+  const age = ageOf(pet);
   return `<form class="stack profile-form" novalidate>
     <label class="field"><span class="label">Imię</span>
       <input type="text" name="name" required maxlength="40" autocomplete="off" autocapitalize="words" value="${esc(pet ? pet.name : '')}"></label>
@@ -470,6 +604,14 @@ function profileFormHTML(pet, submitLabel) {
     </fieldset>
 
     <div class="field">
+      <label class="label" for="${pet ? 'age-edit' : 'age-new'}">Wiek <span class="muted" style="font-weight:400">(w przybliżeniu)</span></label>
+      <div class="unit-wrap">
+        <input type="number" id="${pet ? 'age-edit' : 'age-new'}" name="age" inputmode="numeric" min="0" max="35" step="1" autocomplete="off" placeholder="np. 12" value="${age ?? ''}">
+        <span class="unit" aria-hidden="true">${age != null ? ageWord(age) : 'lat'}</span>
+      </div>
+    </div>
+
+    <div class="field">
       <span class="label">Zdjęcie <span class="muted" style="font-weight:400">(jeśli chcesz)</span></span>
       <div class="photo-pick">
         <div class="photo-preview">${avatarHTML(pet, 'big')}</div>
@@ -480,6 +622,15 @@ function profileFormHTML(pet, submitLabel) {
       </div>
       <p class="hint">Zdjęcie zostaje w telefonie. Pojawi się na ekranie Dziś i na stronie dla weterynarza.</p>
     </div>
+
+    <hr class="rule">
+
+    <fieldset class="field"><legend>Znane choroby i dolegliwości</legend>
+      <p class="hint" style="margin-bottom:6px">Zaznacz choroby, o których już wiadomo. Od nich zależą podpowiedzi w części „Na co patrzeć” i lista objawów przy wpisie dnia.</p>
+      <div class="tags" data-conds>${condTagsHTML(isCat ? 'kot' : 'pies', pet ? pet.conds : [])}</div>
+      <label class="field" style="margin-top:8px"><span class="label">Inne <span class="muted" style="font-weight:400">(jeśli są)</span></span>
+        <input type="text" name="condOther" maxlength="80" autocomplete="off" placeholder="np. choroba wątroby" value="${esc(pet ? pet.condOther : '')}"></label>
+    </fieldset>
 
     <hr class="rule">
 
@@ -535,18 +686,36 @@ function bindProfileForm(root, onDone) {
   });
   $('[data-photo-remove]', form).addEventListener('click', () => { photo = null; showPhoto(); });
 
+  // Lista chorób zależy od gatunku. Zaznaczenia wspólne dla psa i kota zostają po zmianie.
+  form.querySelectorAll('[name="species"]').forEach(r => r.addEventListener('change', () => {
+    const chosen = [...form.querySelectorAll('[name="cond"]:checked')].map(i => i.value);
+    $('[data-conds]', form).innerHTML = condTagsHTML(r.value, chosen);
+  }));
+  const ageIn = form.elements.age;
+  ageIn.addEventListener('input', () => {
+    const n = Number(ageIn.value);
+    $('.unit', form).textContent = ageIn.value && Number.isInteger(n) && n >= 0 ? ageWord(n) : 'lat';
+  });
+
   form.addEventListener('submit', e => {
     e.preventDefault();
     const name = form.elements.name.value.trim();
     const loves = [...form.querySelectorAll('[name="love"]')].map(i => i.value.trim()).filter(Boolean);
     const species = form.querySelector('[name="species"]:checked').value;
+    const ageRaw = ageIn.value.trim();
+    const age = Number(ageRaw);
     err.hidden = true;
     if (!name) { err.textContent = 'Wpisz imię.'; err.hidden = false; form.elements.name.focus(); return; }
+    if (ageRaw && !(Number.isInteger(age) && age >= 0 && age <= 35)) { err.textContent = 'Wpisz wiek w pełnych latach, na przykład 12.'; err.hidden = false; ageIn.focus(); return; }
     if (!loves.length) { err.textContent = 'Wpisz przynajmniej jedną ulubioną rzecz. Resztę można dodać później.'; err.hidden = false; form.querySelector('[name="love"]').focus(); return; }
     const isNew = !state.pet;
     const prev = state.pet;
-    state.pet = { name, species, loves, photo };
-    if (isNew) state.created = keyOf(today());
+    // Niezmieniony wiek zostawia zapisany miesiąc urodzenia, żeby wiek nie przesuwał się przy każdym zapisie.
+    const born = !ageRaw ? null : prev && ageOf(prev) === age ? prev.born : bornFromAge(age);
+    const conds = [...form.querySelectorAll('[name="cond"]:checked')].map(i => i.value).filter(id => COND[id] && forSpecies(COND[id], species));
+    const condOther = form.elements.condOther.value.trim().slice(0, 80);
+    state.pet = { name, species, loves, photo, born, conds, condOther };
+    if (isNew) { state.created = keyOf(today()); state.ui.profileNudgeHidden = true; }
     if (!save()) { state.pet = prev; return; }
     if (isNew) requestPersistence();
     onDone(form);
@@ -608,7 +777,7 @@ function renderWitaj() {
     <section class="card">
       <h2>Jak korzystać z aplikacji</h2>
       <ol class="steps">
-        <li><span class="badge">${W.good}</span><div><strong>Co wieczór</strong>Zaznaczasz, czy dzień był dobry, taki sobie czy zły. Zajmuje kilka sekund.</div></li>
+        <li><span class="badge">${W.good}</span><div><strong>Co wieczór</strong>Zaznaczasz, czy dzień był dobry, taki sobie czy zły, i w razie potrzeby objawy. Zajmuje kilka sekund.</div></li>
         <li><span class="badge">${ICON.heart}</span><div><strong>Raz w tygodniu</strong>Sprawdzasz, które ulubione rzeczy nadal się zdarzają.</div></li>
         <li><span class="badge">${ICON.doc}</span><div><strong>Przed wizytą</strong>Pokazujesz weterynarzowi stronę z ostatnimi 30 dniami.</div></li>
       </ol>
@@ -667,6 +836,20 @@ function firstStepsHTML() {
   </section>`;
 }
 
+// Profile założone przed dodaniem wieku i chorób dostają jednorazową prośbę o uzupełnienie.
+function profileNudgeHTML() {
+  const p = state.pet;
+  if (p.born || p.conds.length || p.condOther || state.ui.profileNudgeHidden) return '';
+  return `<section class="soft peach">
+    <div class="section-title">${ICON.paw}<h2 class="h3">Wiek i znane choroby</h2></div>
+    <p>W profilu jest teraz miejsce na wiek i znane choroby. Od nich zależą podpowiedzi „Na co patrzeć” i lista objawów przy wpisie dnia.</p>
+    <div class="row">
+      <a class="btn" href="#wiecej/profil">Uzupełnij profil</a>
+      <button type="button" class="btn quiet" data-action="hide-profile-nudge">Ukryj</button>
+    </div>
+  </section>`;
+}
+
 function backupNudgeHTML() {
   if (Object.keys(state.days).length < 14) return '';
   const old = iso => !iso || Date.now() - new Date(iso).getTime() > 30 * 864e5;
@@ -711,6 +894,7 @@ function renderDzis() {
       <details class="explain">
         <summary>Nie wiesz, co wybrać?</summary>
         <div class="prose">${HOW_TO_RATE}</div>
+        <p class="more-link"><a href="#wiedza">Na co patrzeć w ciągu dnia</a></p>
       </details>
     </section>
 
@@ -720,6 +904,7 @@ function renderDzis() {
       <button type="button" class="btn" data-open-day="${yk}">Dodaj wczorajszy dzień</button>
     </section>` : ''}
 
+    ${profileNudgeHTML()}
     ${firstStepsHTML()}
     ${backupNudgeHTML()}
     ${reviewCardHTML()}
@@ -775,7 +960,7 @@ function renderKalendarz() {
       <div class="cal">${cells.join('')}</div>
       <div class="legend" aria-hidden="true">
         ${RATINGS.map(r => `<span>${W[r.id]}${r.label.toLowerCase()}</span>`).join('')}
-        <span><span class="dot"></span>jest słowo</span>
+        <span><span class="dot"></span>jest słowo albo objaw</span>
       </div>
     </section>
     ${monthKeys.length ? `<section class="card"><h2 class="h3 center">W ${MONTHS_LOC[m]}</h2>${statTiles(c)}</section>` : ''}`;
@@ -797,6 +982,35 @@ function notesBlock(keys) {
   </section>`;
 }
 
+/** Objawy z podanych dni: [id, daty] od najczęstszego. */
+function signStats(keys) {
+  const m = new Map();
+  for (const k of keys) for (const id of (state.days[k] && state.days[k].s) || []) {
+    if (!m.has(id)) m.set(id, []);
+    m.get(id).push(k);
+  }
+  return [...m].sort((a, b) => b[1].length - a[1].length || signLabel(a[0]).localeCompare(signLabel(b[0]), 'pl'));
+}
+const breathKeys = keys => keys.filter(k => state.days[k] && state.days[k].srr);
+
+function signsBlock(keys) {
+  const stats = signStats(keys), bk = breathKeys(keys).reverse().slice(0, 7);
+  if (!stats.length && !bk.length) return '';
+  return `<section class="card">
+    <h2>Objawy z ostatnich 30 dni</h2>
+    ${stats.length ? `<div class="table-wrap"><table class="counts">
+      <thead><tr><th scope="col">Objaw</th><th scope="col">Dni</th></tr></thead>
+      <tbody>${stats.map(([id, ks]) => `<tr><th scope="row">${esc(signLabel(id))}</th><td>${ks.length}</td></tr>`).join('')}</tbody>
+    </table></div>` : ''}
+    ${bk.length ? `<h3 class="h3">Oddechy na minutę we śnie</h3>
+    <div class="table-wrap"><table class="counts">
+      <thead><tr><th scope="col">Dzień</th><th scope="col">Oddechy</th></tr></thead>
+      <tbody>${bk.map(k => `<tr><th scope="row">${fmtDay(parseKey(k))}</th><td>${state.days[k].srr}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="hint">Ostatnie pomiary. Pełna lista jest na stronie dla weterynarza.</p>` : ''}
+  </section>`;
+}
+
 function renderPodsumowanie() {
   const el = $('#view-podsumowanie');
   const t = today(), start = startKey();
@@ -814,6 +1028,7 @@ function renderPodsumowanie() {
     ${periodBlock('Ostatnie 14 dni', k14, start)}
     ${periodBlock('Ostatnie 30 dni', k30, start)}
     ${showPrev ? periodBlock('Wcześniejsze 14 dni', prev14, start, 'Dla porównania z ostatnimi dwoma tygodniami.') : ''}
+    ${signsBlock(k30)}
     ${notesBlock(k30)}
     <section class="card">
       <div class="section-title">${ICON.heart}<h2>Ulubione rzeczy</h2></div>
@@ -897,6 +1112,12 @@ function renderWiecej() {
       ${profileFormHTML(state.pet, 'Zapisz zmiany')}
     </section>
 
+    <section class="card" id="na-co-patrzec">
+      <div class="section-title">${ICON.eye}<h2>Na co patrzeć</h2></div>
+      <p>Jak ocenić dzień, co obserwować na co dzień i przy znanych chorobach. Podpowiedzi pochodzą z wytycznych weterynaryjnych i z materiałów dla opiekunów.</p>
+      <a class="btn" href="#wiedza">Otwórz podpowiedzi</a>
+    </section>
+
     <section class="card" id="przypomnienie">
       ${illustration('wieczor')}
       <div class="section-title">${ICON.bell}<h2>Wieczorne przypomnienie</h2></div>
@@ -933,7 +1154,7 @@ function renderWiecej() {
 
     <section class="soft" id="o-aplikacji">
       <h2 class="h3">O aplikacji</h2>
-      <p>Sunny Spot zbiera notatki do rozmowy z weterynarzem. Pokazuje wyłącznie twoje wpisy, bez progów i punktów.</p>
+      <p>Sunny Spot zbiera notatki do rozmowy z weterynarzem. Liczy dni z twoich wpisów, bez progów i punktów. Podpowiedzi w części „Na co patrzeć” pochodzą z wytycznych weterynaryjnych i z materiałów dla opiekunów.</p>
       ${vetNote('left')}
       <p class="hint">Działa bez internetu i bez zakładania konta.</p>
       <button type="button" class="btn danger" data-action="wipe">Usuń wszystkie notatki z telefonu</button>
@@ -943,6 +1164,123 @@ function renderWiecej() {
   $('#rem-time', el).addEventListener('change', e => {
     if (/^\d{2}:\d{2}$/.test(e.target.value)) { state.reminder = e.target.value; save(); }
   });
+}
+
+/* ---------- Na co patrzeć ---------- */
+
+// Treść z wiedza.js. Pozycja listy to tekst albo { t, only }, gdy dotyczy jednego gatunku.
+// Bez profilu (wejście z Pomocy przed założeniem profilu) widać pozycje dla psa i dla kota.
+const pick = (items, species) => items.filter(x => typeof x === 'string' || !species || forSpecies(x, species)).map(x => (typeof x === 'string' ? x : x.t));
+const dots = items => `<ul class="dots">${items.map(t => `<li>${t}</li>`).join('')}</ul>`;
+
+function breathsHTML() {
+  return `<div class="breaths-how" id="oddechy">
+    <h3>Jak liczyć oddechy we śnie</h3>
+    <p>${BREATHS.intro}</p>
+    <ol class="plain">${BREATHS.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+    <p class="hint">${BREATHS.after}</p>
+  </div>`;
+}
+
+// breaths: instrukcja liczenia oddechów albo link do niej (renderWiedza pokazuje instrukcję tylko raz).
+function condBody(c, species, breaths = '') {
+  const urgent = pick(c.urgent, species);
+  return `${dots(pick(c.watch, species))}
+    ${breaths}
+    ${urgent.length ? `<div class="urgent-mini"><h3>Kiedy dzwonić do lecznicy</h3>${dots(urgent)}</div>` : ''}
+    ${srcLine(c.src, species)}`;
+}
+
+// „A, B i C”. W linii źródeł na końcu stoi „oraz”, bo same nazwy zawierają „i” („AAHA i IAAHPC”).
+const listPl = (xs, last = ' i ') => (xs.length > 1 ? xs.slice(0, -1).join(', ') + last + xs[xs.length - 1] : xs.join(''));
+
+// „Według …” pod kartą. Źródła dla drugiego gatunku odpadają, powtórzona nazwa zostaje raz.
+function srcLine(keys, species) {
+  const names = [...new Set(keys.map(k => SOURCES[k]).filter(s => !species || forSpecies(s, species)).map(s => s.short))];
+  return names.length ? `<p class="src">Według ${listPl(names, ' oraz ')}.</p>` : '';
+}
+
+function renderWiedza() {
+  const el = $('#view-wiedza');
+  const pet = state.pet, species = pet ? pet.species : null;
+  const age = ageOf(pet);
+  const mine = pet ? pet.conds : [];
+  const others = CONDITIONS.filter(c => !mine.includes(c.id) && (!species || forSpecies(c, species)));
+  const back = !pet ? 'pomoc' : previousView && !['wiedza', 'druk'].includes(previousView) ? previousView : 'wiecej';
+  const sources = Object.values(SOURCES).filter(s => !species || forSpecies(s, species));
+  // Instrukcja liczenia oddechów stoi raz, przy pierwszej chorobie, która jej wymaga. Przy następnych jest link do niej.
+  let breathsShown = false;
+  const breaths = c => {
+    if (!measuresBreaths(c, species)) return '';
+    if (breathsShown) return '<p class="hint"><a href="#wiedza/oddechy">Jak liczyć oddechy we śnie</a></p>';
+    breathsShown = true;
+    return breathsHTML();
+  };
+
+  el.innerHTML = `
+    <a class="back" href="#${back}">${ICON.left}Wróć</a>
+    <header class="stack" style="gap:8px">
+      <h1>Na co patrzeć</h1>
+      <p class="lead">Podpowiedzi z wytycznych weterynaryjnych i z materiałów dla opiekunów. Zapisane obserwacje ułatwiają rozmowę w gabinecie.</p>
+      ${pet ? `<p class="muted small">${esc(pet.name)}, ${species === 'kot' ? 'kot' : 'pies'}${age != null ? ', ' + ageText(age) : ''}</p>` : ''}
+    </header>
+
+    <section class="card" id="ocena-dnia">
+      <h2>Jak ocenić dzień</h2>
+      <div class="prose">${HOW_TO_RATE}</div>
+      <div class="tips">
+        <h3>Wskazówki dla opiekunów</h3>
+        ${dots(RATE_TIPS)}
+      </div>
+      ${srcLine(RATE_SRC, species)}
+    </section>
+
+    <section class="card" id="na-co-dzien">
+      <h2>Na co dzień</h2>
+      <p class="prose">${AREAS_INTRO}</p>
+      <div class="areas">${AREAS.map(a => `<div class="area"><h3>${a.title}</h3>${dots(pick(a.items, species))}</div>`).join('')}</div>
+      ${srcLine(AREAS_SRC, species)}
+    </section>
+
+    ${mine.map(id => `<section class="card cond" id="c-${id}">
+      <h2>${esc(condLabel(id))}</h2>
+      ${condBody(COND[id], species, breaths(COND[id]))}
+    </section>`).join('')}
+    ${pet && !mine.length ? `<section class="soft">
+      <p>W profilu nie ma znanych chorób. Po ich zaznaczeniu pojawią się tutaj osobne podpowiedzi dla każdej z nich.</p>
+      <a class="btn" href="#wiecej/profil">Uzupełnij profil</a>
+    </section>` : ''}
+
+    <section class="soft peach" id="od-razu">
+      <div class="section-title">${ICON.phone}<h2 class="h3">Od razu do weterynarza</h2></div>
+      <p>${URGENT_INTRO}</p>
+      ${dots(pick(URGENT, species))}
+      <p>${URGENT_PLAN}</p>
+      ${srcLine(URGENT_SRC, species)}
+    </section>
+
+    <section class="card" id="starsze">
+      <h2>U starszego zwierzęcia</h2>
+      <p class="prose">${SENIOR.intro}</p>
+      ${dots(pick(SENIOR.items, species))}
+    </section>
+
+    ${others.length ? `<section class="section" id="inne-choroby">
+      <h2 class="h3 center">${mine.length ? 'Pozostałe choroby' : 'Podpowiedzi przy chorobach'}</h2>
+      <div class="faq">${others.map(c => `<details id="c-${c.id}"><summary>${esc(nameFor(c, species))}</summary>
+        <div class="answer">${condBody(c, species, breaths(c))}</div></details>`).join('')}</div>
+    </section>` : ''}
+
+    <section class="soft" id="zrodla">
+      <h2 class="h3">Źródła</h2>
+      <p>Podpowiedzi streszczają wytyczne weterynaryjne, badania i materiały dla opiekunów. Wszystkie źródła są po angielsku.</p>
+      <details class="explain">
+        <summary>Lista źródeł (${sources.length})</summary>
+        <ul class="sources">${sources.map(s => `<li><a href="${s.url}" target="_blank" rel="noopener">${s.name}</a></li>`).join('')}</ul>
+      </details>
+    </section>
+
+    ${disclaimer()}`;
 }
 
 /* ---------- Pomoc ---------- */
@@ -966,8 +1304,20 @@ function renderPomoc() {
       <details id="ocena"><summary>Jak ocenić dzień?</summary><div class="answer prose">${HOW_TO_RATE}</div></details>
 
       <details id="slowo"><summary>Co wpisać jako jedno słowo?</summary><div class="answer prose">
-        <p>Coś, co zapamiętasz z dnia, na przykład apetyt, spacer, wymioty, kaszel albo schody.</p>
-        <p>Słowo nie jest obowiązkowe. Ostatnio użyte słowa pojawiają się pod polem, żeby nie trzeba było pisać ich od nowa.</p>
+        <p>Coś, co zapamiętasz z dnia, na przykład spacer, schody, nowy lek albo wizyta gości.</p>
+        <p>Słowo nie jest obowiązkowe. Ostatnio użyte słowa pojawiają się pod polem, żeby nie trzeba było pisać ich od nowa. Objawy, na przykład kaszel albo wymioty, mają osobną listę pod polem na słowo.</p>
+      </div></details>
+
+      <details id="objawy"><summary>Jak zaznaczyć objawy?</summary><div class="answer prose">
+        <p>Po ocenie dnia rozwiń „Zauważone objawy” i stuknij objawy, które się pojawiły. Ponowne stuknięcie usuwa zaznaczenie.</p>
+        <p>Lista zależy od chorób wpisanych w profilu. Przy chorobie serca i przy astmie u kota pod listą jest też pole na liczbę oddechów we śnie.</p>
+        <p>Na stronie dla weterynarza pojawi się liczba dni z każdym objawem i ich daty.</p>
+      </div></details>
+
+      <details id="patrzec"><summary>Na co patrzeć w ciągu dnia?</summary><div class="answer prose">
+        <p>Ekran „Na co patrzeć” zbiera podpowiedzi z wytycznych weterynaryjnych i z materiałów dla opiekunów. Opisuje ból, jedzenie, picie, oddech, ruch, załatwianie się, nastrój i sen.</p>
+        <p>Przy każdej chorobie z profilu podaje osobną listę i podpowiada, kiedy dzwonić do lecznicy.</p>
+        <p><a href="#wiedza">Otwórz „Na co patrzeć”</a></p>
       </div></details>
 
       <details id="zapomnienie"><summary>Co, jeśli zapomnę o wpisie?</summary><div class="answer prose">
@@ -1030,6 +1380,10 @@ function renderDruk() {
   const firstKey = k30[0];
   const weeks = Object.keys(state.reviews).sort().filter(w => keyOf(addDays(parseKey(w), 6)) >= firstKey);
   const pet = state.pet;
+  const age = ageOf(pet);
+  const conds = [...pet.conds.map(id => condLabel(id).toLowerCase()), ...(pet.condOther ? [pet.condOther] : [])];
+  const stats = signStats(k30);
+  const withBreaths = breathKeys(k30).length > 0;
 
   const sumRow = (label, c) => `<tr><th scope="row">${label}</th>${RATINGS.map(r => `<td class="num">${c[r.id]}</td>`).join('')}<td class="num">${c.none}</td></tr>`;
   const dayRow = k => {
@@ -1037,9 +1391,9 @@ function renderDruk() {
     const pre = !e && k < start;
     return `<tr${pre ? ' class="pre"' : ''}><td>${fmtNum(d)} <span class="wk">${WD_SHORT[d.getDay()].toLowerCase()}</span></td>
       <td class="o">${e ? W[e.r] + R[e.r].label.toLowerCase() : pre ? '' : '–'}</td>
-      <td>${e && e.note ? esc(e.note) : ''}</td></tr>`;
+      <td>${e && e.note ? esc(e.note) : ''}</td>${withBreaths ? `<td class="num">${e && e.srr ? e.srr : ''}</td>` : ''}</tr>`;
   };
-  const dayTable = keys => `<table class="dl"><thead><tr><th>Data</th><th>Dzień</th><th>Słowo</th></tr></thead><tbody>${keys.map(dayRow).join('')}</tbody></table>`;
+  const dayTable = keys => `<table class="dl"><thead><tr><th>Data</th><th>Dzień</th><th>Słowo</th>${withBreaths ? '<th class="num">Oddechy</th>' : ''}</tr></thead><tbody>${keys.map(dayRow).join('')}</tbody></table>`;
 
   el.innerHTML = `
     <div class="print-actions no-print">
@@ -1052,10 +1406,11 @@ function renderDruk() {
         ${pet.photo ? `<img src="${pet.photo}" alt="">` : ''}
         <div>
           <h1>${esc(pet.name)}</h1>
-          <p class="meta">${pet.species === 'kot' ? 'Kot' : 'Pies'} · ostatnie 30 dni, ${fmtRange(k30)} · sporządzono ${fmtDate(t)}</p>
+          <p class="meta">${pet.species === 'kot' ? 'Kot' : 'Pies'}${age != null ? ', ' + ageText(age) : ''} · ostatnie 30 dni, ${fmtRange(k30)} · sporządzono ${fmtDate(t)}</p>
         </div>
       </div>
-      <p class="note">Każdego wieczoru opiekun zapisuje, czy dzień był dobry, taki sobie czy zły, czasem z jednym słowem. Zapis obejmuje wyłącznie obserwacje opiekuna.</p>
+      ${conds.length ? `<table class="facts"><tbody><tr><th scope="row">Znane choroby</th><td>${esc(cap(conds.join(', ')))}</td></tr></tbody></table>` : ''}
+      <p class="note">Każdego wieczoru opiekun zapisuje, czy dzień był dobry, taki sobie czy zły, czasem z jednym słowem i z zauważonymi objawami. Zapis obejmuje wyłącznie obserwacje opiekuna.</p>
       ${start > firstKey ? `<p>Notatki prowadzone od ${fmtDate(parseKey(start))}.</p>` : ''}
 
       <h2>Podsumowanie</h2>
@@ -1064,8 +1419,15 @@ function renderDruk() {
         <tbody>${sumRow('Ostatnie 14 dni', c14)}${sumRow('Ostatnie 30 dni', c30)}</tbody>
       </table>
 
+      ${stats.length ? `<h2>Zauważone objawy</h2>
+      <table class="signs-print">
+        <thead><tr><th>Objaw</th><th class="num">Dni</th><th>Daty</th></tr></thead>
+        <tbody>${stats.map(([id, ks]) => `<tr><td>${esc(signLabel(id))}</td><td class="num">${ks.length}</td><td>${ks.map(k => fmtNum(parseKey(k))).join(', ')}</td></tr>`).join('')}</tbody>
+      </table>` : ''}
+
       <h2>Dzień po dniu</h2>
       <div class="two-col">${dayTable(k30.slice(0, 15))}${dayTable(k30.slice(15))}</div>
+      ${withBreaths ? '<p class="wk">Kolumna „Oddechy” podaje liczbę oddechów na minutę we śnie, policzoną przez opiekuna.</p>' : ''}
 
       <h2>Czy ulubione rzeczy nadal się zdarzają?</h2>
       ${weeks.length ? reviewTable(weeks) + '<p class="wk">Kolumny odpowiadają tygodniom, podpisanym datą poniedziałku. Kreska oznacza brak odpowiedzi.</p>'
@@ -1084,6 +1446,7 @@ const RENDER = {
   podsumowanie: renderPodsumowanie,
   tydzien: renderTydzien,
   wiecej: renderWiecej,
+  wiedza: renderWiedza,
   pomoc: renderPomoc,
   druk: renderDruk,
 };
@@ -1217,6 +1580,7 @@ async function doInstall() {
 const ACTIONS = {
   'hide-first-steps': () => { state.ui.firstStepsHidden = true; save(); rerender(); },
   'snooze-backup': () => { state.ui.backupNudgeAt = new Date().toISOString(); save(); rerender(); },
+  'hide-profile-nudge': () => { state.ui.profileNudgeHidden = true; save(); rerender(); },
   export: exportJSON,
   ics: downloadICS,
   install: doInstall,

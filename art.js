@@ -92,6 +92,7 @@ const ICON = {
   check: I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   lock: I('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'),
   printer: I('<path d="M7 9V3.5h10V9"/><rect x="4" y="9" width="16" height="7.5" rx="2"/><path d="M7 14h10v6.5H7z"/>'),
+  eye: I('<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),
   stetho: I('<path d="M4.5 3.5H6v5.5a3 3 0 0 0 6 0V3.5h1.5"/><path d="M9 12v3.5a4 4 0 0 0 8 0v-2"/><circle cx="17" cy="11.5" r="2"/>'),
   paw: `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><ellipse cx="12" cy="16" rx="4.6" ry="3.8"/><ellipse cx="6" cy="10.5" rx="1.9" ry="2.4"/><ellipse cx="9.6" cy="6.6" rx="1.9" ry="2.5"/><ellipse cx="14.4" cy="6.6" rx="1.9" ry="2.5"/><ellipse cx="18" cy="10.5" rx="1.9" ry="2.4"/></g></svg>`,
 };
