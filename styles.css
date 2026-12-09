@@ -38,38 +38,40 @@
   color-scheme: light dark;
 }
 
+/* Ciemny motyw: ciepły karmel zamiast prawie czarnego brązu, żeby wieczorem nie było ponuro.
+   Tekst ma kontrast co najmniej 4,5:1 (WCAG AA) na każdej powierzchni. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1F1915;
-    --paper: #2A221D;
-    --soft: #33291F;
-    --soft-2: #3A2A24;
-    --ink: #F4EADF;
-    --ink-2: #E1D2C3;
-    --muted: #BCA898;
-    --line: #3B3029;
-    --line-2: #57473C;
-    --accent: #E8A994;
-    --accent-ink: #2A1912;
-    --accent-soft: #48302A;
-    --danger: #EBA090;
+    --bg: #4A372C;
+    --paper: #5D463A;
+    --soft: #6A4F40;
+    --soft-2: #734F43;
+    --ink: #FFF6EC;
+    --ink-2: #F6E7D8;
+    --muted: #E6CFBB;
+    --line: #6F5649;
+    --line-2: #957A69;
+    --accent: #FFC4A6;
+    --accent-ink: #3B2018;
+    --accent-soft: #845641;
+    --danger: #FFB9A6;
 
-    --sun: #EBC15B;
-    --cloud: #F1E8DE;
-    --rain: #8DAED3;
-    --good-t: #4A3D1E;
-    --good-b: #CDA443;
-    --meh-t: #4D3328;
-    --meh-b: #D9967A;
-    --bad-t: #2A394B;
-    --bad-b: #7E9FC6;
+    --sun: #F2C65E;
+    --cloud: #F7EEE4;
+    --rain: #9DBCE0;
+    --good-t: #855F27;
+    --good-b: #E8B84F;
+    --meh-t: #7E5040;
+    --meh-b: #E7A385;
+    --bad-t: #4D5C76;
+    --bad-b: #93B2D8;
 
-    --wash-1: #46391F;
-    --wash-2: #4A3127;
-    --blanket: #3A2E26;
-    --muzzle: #6E6257;
+    --wash-1: #715A33;
+    --wash-2: #775243;
+    --blanket: #684F43;
+    --muzzle: #9C8E80;
 
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.22), 0 8px 24px rgb(0 0 0 / 0.18);
     --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .9 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 }
@@ -90,6 +92,10 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 body.no-tabs { padding-bottom: 32px; }
+@media (prefers-color-scheme: dark) {
+  /* Ciepła poświata u góry ekranu, jak od lampki. */
+  body { background-image: radial-gradient(120% 60% at 50% 0%, rgb(255 190 130 / 0.16), transparent 70%), var(--grain); }
+}
 
 main {
   max-width: 36rem;
@@ -245,10 +251,10 @@ hr.rule { border: 0; height: 1px; background: var(--line); margin: 4px 0; width:
     mask-image: none;
     border-radius: 18px;
     overflow: hidden;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .22);
   }
   .card .illu, .soft .illu { border-radius: 14px; box-shadow: none; }
-  .illu img { filter: brightness(.86); }
+  .illu img { filter: brightness(.95); }
   .illu.grain::after { display: none; }
 }
 
@@ -331,6 +337,10 @@ details.explain .prose { margin-top: 8px; }
 .wcell .w { width: 28px; height: 28px; }
 .wcell .w-none { opacity: 0; }
 .wcell.today .wd { color: var(--ink); }
+@media (prefers-color-scheme: dark) {
+  /* Na kolorowym kafelku przygaszony napis byłby za słaby. */
+  .wcell.r-good .wd, .wcell.r-meh .wd, .wcell.r-bad .wd { color: var(--ink-2); }
+}
 
 .r-good { background: var(--good-t) !important; border: 1.5px solid transparent !important; }
 .r-meh  { background: var(--meh-t) !important;  border: 1.5px solid transparent !important; }

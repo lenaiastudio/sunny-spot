@@ -31,7 +31,7 @@ Bez zależności, bez kroku budowania. Wystarczy wgrać pliki.
 
 Wszystkie ścieżki są względne, więc aplikacja działa także w podkatalogu.
 
-**Aktualizacje:** po zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v4'`).
+**Aktualizacje:** po zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v5'`).
 Telefony, które mają aplikację, pobiorą nową wersję przy kolejnym otwarciu, a pokażą ją po następnym.
 Service worker usuwa tylko własne stare kopie (przedrostek `dobre-dni-`), bo inne aplikacje z tego samego
 adresu `github.io` korzystają ze wspólnej pamięci podręcznej.
@@ -87,7 +87,8 @@ Stąd decyzje:
 - **Tekst neutralny płciowo.** Bez form „zapomniałaś/zapomniałeś”. Czas teraźniejszy, przyszły i tryb rozkazujący.
 - **Bez wykrzykników, gamifikacji i infantylnych obrazków.** Ilustracje to spokojna kreska i ciepła, pogodna akwarela:
   stary pies z siwym pyskiem i rudy kot, oba ze spokojną albo zadowoloną miną. Opiekun kota widzi kota, opiekun psa psa.
-- **Duże cele dotyku, duży tekst, tryb ciemny** na wieczorne wpisy.
+- **Duże cele dotyku, duży tekst, ciepły ciemny motyw** na wieczorne wpisy. Ciemny motyw to karmelowy brąz
+  z poświatą jak od lampki, a nie czerń, żeby wieczorem nie było ponuro.
 - **Wyjaśnienia tam, gdzie są potrzebne:** ekran powitalny „Jak to działa”, „Nie wiesz, co wybrać?” pod oceną,
   karta „Na początek” (ikona na ekranie, przypomnienie) i pełna Pomoc z pytaniami.
 - **iPhone:** przed startem aplikacja prosi o dodanie ikony do ekranu, bo Safari i aplikacja z ekranu mają osobne dane.
