@@ -356,12 +356,18 @@ function weekStrip(end) {
   }).join('')}</ol>`;
 }
 
+// Dopełnia ostatni wiersz siatki pustymi polami, żeby linie kalendarza się domykały.
+function padRow(cells) {
+  while (cells.length % 7) cells.push('<div aria-hidden="true"></div>');
+}
+
 function miniGrid(keys, start) {
   const tk = keyOf(today());
   const off = (parseKey(keys[0]).getDay() + 6) % 7;
   const cells = WD_HEAD.map(w => `<div class="wdh" aria-hidden="true">${w}</div>`);
   for (let i = 0; i < off; i++) cells.push('<div></div>');
   for (const k of keys) cells.push(dayCell(k, start, tk));
+  padRow(cells);
   return `<div class="cal mini">${cells.join('')}</div>`;
 }
 
@@ -684,7 +690,7 @@ function renderDzis() {
   el.innerHTML = `
     <header class="top">
       ${avatarHTML(state.pet)}
-      <div class="titles"><h1>${esc(state.pet.name)}</h1><p class="date">${fmtLong(t)}</p></div>
+      <div class="titles"><p class="date">${fmtLong(t)}</p><h1>${esc(state.pet.name)}</h1></div>
       <a class="help-btn" href="#pomoc">${ICON.help}<span>Pomoc</span></a>
     </header>
 
@@ -741,6 +747,7 @@ function renderKalendarz() {
     if (k <= tk) monthKeys.push(k);
     cells.push(dayCell(k, start, tk));
   }
+  padRow(cells);
   const c = countKeys(monthKeys, start);
 
   el.innerHTML = `

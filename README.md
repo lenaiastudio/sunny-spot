@@ -31,7 +31,7 @@ Bez zależności, bez kroku budowania. Wystarczy wgrać pliki.
 
 Wszystkie ścieżki są względne, więc aplikacja działa także w podkatalogu.
 
-**Aktualizacje:** po zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v5'`).
+**Aktualizacje:** po zmianie plików zwiększ numer w `sw.js` (`const CACHE = PREFIX + 'v6'`).
 Telefony, które mają aplikację, pobiorą nową wersję przy kolejnym otwarciu, a pokażą ją po następnym.
 Service worker usuwa tylko własne stare kopie (przedrostek `dobre-dni-`), bo inne aplikacje z tego samego
 adresu `github.io` korzystają ze wspólnej pamięci podręcznej.
@@ -87,6 +87,9 @@ Stąd decyzje:
 - **Tekst neutralny płciowo.** Bez form „zapomniałaś/zapomniałeś”. Czas teraźniejszy, przyszły i tryb rozkazujący.
 - **Bez wykrzykników, gamifikacji i infantylnych obrazków.** Ilustracje to spokojna kreska i ciepła, pogodna akwarela:
   stary pies z siwym pyskiem i rudy kot, oba ze spokojną albo zadowoloną miną. Opiekun kota widzi kota, opiekun psa psa.
+- **Spokojny, poważny układ, jak zeszyt z kartą pacjenta.** Proste kąty i cienkie linie zamiast zaokrąglonych kart
+  z cieniem. Oceny, ostatnie 7 dni i liczby dni to rubryki w jednej ramce, kalendarz to siatka z linii, a zdjęcie
+  zwierzęcia i rysunki mają prostokątne ramki, jak odbitki wklejone do zeszytu.
 - **Duże cele dotyku, duży tekst, ciepły ciemny motyw** na wieczorne wpisy. Ciemny motyw to karmelowy brąz
   z poświatą jak od lampki, a nie czerń, żeby wieczorem nie było ponuro.
 - **Wyjaśnienia tam, gdzie są potrzebne:** ekran powitalny „Jak to działa”, „Nie wiesz, co wybrać?” pod oceną,
@@ -97,8 +100,8 @@ Stąd decyzje:
 Ilustracje w `img/` pochodzą z Ideogram: powitanie, góra Pomocy, przegląd ulubionych rzeczy, wieczorne przypomnienie
 i ramka „Dla weterynarza”. Obraz zależy od tego, czy w profilu jest pies, czy kot (`ILLU` w `app.js`):
 poza powitaniem, na którym są oba, każde miejsce ma wersję z psem i z kotem.
-W jasnym motywie papier obrazka ma kolor powierzchni, na której leży, więc rysunek wygląda jak narysowany na stronie.
-W ciemnym motywie jest przygaszoną kartką. Małe rysunki psa i kota w formularzu oraz ikony są własne (SVG w `art.js`).
+Rysunki leżą w prostokątnej ramce. W jasnym motywie papier obrazka ma kolor powierzchni, na której leży,
+a w ciemnym jest lekko przygaszony. Małe rysunki psa i kota w formularzu oraz ikony są własne (SVG w `art.js`).
 Ustawienia, prompty, koszty, przygotowanie plików i prawa do obrazów opisuje `IDEOGRAM.md`.
 
 ## Lokalnie

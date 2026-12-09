@@ -159,7 +159,7 @@ dopisać wpis w `ILLU` i plik do `ASSETS` w `sw.js`.
   Kopie zostają też w bibliotece Ideogram.
 - **Pliki w aplikacji** leżą w `img/` jako JPG o szerokości 1200 px. Przygotowuje je skrypt `narzedzia/przygotuj-ilustracje.ps1`:
   wyrównuje papier do koloru powierzchni, na której leży obraz (także w ciemniejszych rogach), kadruje i zmniejsza.
-  Kadr jest tak duży, żeby rysunek zmieścił się w obu kierunkach, bo brzegi obrazu w aplikacji są wygaszone.
+  Kadr zostawia wokół rysunku margines papieru, bo obraz leży w aplikacji w prostokątnej ramce, jak odbitka.
   ```powershell
   .\narzedzia\przygotuj-ilustracje.ps1 -Src zrodla\1b-powitanie-mina.png -Dst img\powitanie.jpg -Ratio 2
   .\narzedzia\przygotuj-ilustracje.ps1 -Src zrodla\2b-dlon-mina.png -Dst img\pomoc-pies.jpg -Ratio 1.3333
